@@ -1,4 +1,5 @@
 param(
+    [string]$TargetUser,
     [string]$StatusPath,
     [string]$LogPath,
     [ValidateSet("Info", "Warning", "Critical", "Debug")]
@@ -66,6 +67,41 @@ function Is-Admin {
     return $principal.IsInRole([Security.Principal.WindowsBuiltinRole]::Administrator)
 }
 
+function Get-LoadedUserHiveRoot {
+    param(
+        [Parameter(Mandatory)]
+        [string]$UserName
+    )
+
+    $profileList = "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList"
+
+    try {
+        $profile = Get-ChildItem -Path $profileList -ErrorAction Stop |
+            ForEach-Object {
+                $props = Get-ItemProperty -Path $_.PSPath -Name ProfileImagePath -ErrorAction SilentlyContinue
+                [pscustomobject]@{
+                    Sid = $_.PSChildName
+                    ProfileImagePath = $props.ProfileImagePath
+                }
+            } |
+            Where-Object {
+                $_.ProfileImagePath -and (Split-Path $_.ProfileImagePath -Leaf) -ieq $UserName
+            } |
+            Select-Object -First 1
+
+        if ($profile) {
+            $root = "Registry::HKEY_USERS\$($profile.Sid)"
+            if (Test-Path $root) {
+                return $root
+            }
+        }
+    } catch {
+        Log "Failed to resolve loaded hive for ${UserName}: $_" "Debug"
+    }
+
+    return $null
+}
+
 function Add-StatusItem {
     param(
         [string[]]$Items,
@@ -127,7 +163,11 @@ function Write-StatusJson {
     $json | Set-Content -Path $StatusPath -Encoding UTF8
 }
 
-$TargetUser = $env:USERNAME
+if (-not $TargetUser) {
+    $TargetUser = $env:USERNAME
+    Log "No -TargetUser supplied. Defaulting to current user: $TargetUser" "Info"
+}
+
 Log "Starting printer cleanup for user: $TargetUser" "Info"
 
 $IsAdmin = Is-Admin
@@ -136,7 +176,35 @@ $CleanedGhosts   = @()
 $FailedPrinters = @()
 $FailedGhosts = @()
 
+$CurrentUser = $env:USERNAME
+$UserHivePath = "C:\Users\$TargetUser\NTUSER.DAT"
+$MountKey = "HKU\TempUserHive"
 $HKCU = "HKCU:"
+$MountedHive = $false
+
+if ($TargetUser -and $TargetUser -ne $CurrentUser) {
+    $LoadedHiveRoot = Get-LoadedUserHiveRoot -UserName $TargetUser
+    if ($LoadedHiveRoot) {
+        $HKCU = $LoadedHiveRoot
+        Log "Using already-loaded registry hive for: $TargetUser" "Info"
+    } else {
+        $HKCU = "Registry::$MountKey"
+
+        if (-not (Test-Path $HKCU)) {
+            try {
+                reg load $MountKey $UserHivePath | Out-Null
+                $MountedHive = $true
+                Log "Mounted user hive for: $TargetUser" "Info"
+            } catch {
+                Log "Failed to load user hive at ${UserHivePath}: $_" "Critical"
+                exit 1
+            }
+        }
+    }
+} else {
+    Log "Using live HKCU for current user: $TargetUser" "Info"
+}
+
 Log "Removing user-space printer registry entries..." "Info"
 $ConnectionsKey = "$HKCU\\Printers\\Connections"
 $UserRegPaths = @(
@@ -216,4 +284,14 @@ $CleanedGhosts = @($CleanedGhosts | Where-Object { -not [string]::IsNullOrWhiteS
 $FailedGhosts = @($FailedGhosts | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | Sort-Object -Unique)
 
 Write-StatusJson -Printers $FailedPrinters -Ghosts $FailedGhosts -CleanedPrinters $CleanedPrinters -CleanedGhosts $CleanedGhosts -Phase 1
+# Leave hives that were already mounted in place.
+if ($MountedHive) {
+    try {
+        reg unload $MountKey | Out-Null
+        Log "Unmounted hive for $TargetUser" "Debug"
+    } catch {
+        Log "Failed to unload hive for ${TargetUser}: $_" "Warning"
+    }
+}
+
 Log "Printer cleanup complete for user: $TargetUser" "Info"
