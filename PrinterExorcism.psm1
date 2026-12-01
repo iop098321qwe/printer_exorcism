@@ -33,6 +33,7 @@ function Invoke-PrinterExorcism {
 
     $scriptPath = Join-Path $PSScriptRoot "Exorcist\Private\PrinterExorcist.ps1"
     $cleanupArgs = @('-Verbosity', $Verbosity)
+    if ($FullCleanup) { $cleanupArgs += '-FullCleanup' }
     if ($CompareGPO) { $cleanupArgs += '-CompareGPO' }
     if ($TargetUser) { $cleanupArgs += @('-TargetUser', $TargetUser) }
     & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $scriptPath @cleanupArgs
