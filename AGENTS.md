@@ -2,133 +2,151 @@
 
 ## Purpose
 
-This file guides AI coding agents working in `printer-exorcism`.
-All work must follow best practices and industry standards where
-applicable.
+Guide contributors and coding agents working on PrinterExorcism.
+Follow best practices and industry standards where applicable.
 
 ## Scope
 
-This file covers repository-wide expectations for code, docs, and git
-work.
-It does not replace verified instructions in source files, tooling
-configs,
-or release automation.
+These instructions apply to the module, installer, documentation, and
+release tooling in this repository.
 
 ## Formatting Rules
 
-- Keep lines at 80 characters or fewer when practical.
-- Allow longer lines only for URLs, code blocks, hashes, or commands
-  that cannot be wrapped cleanly.
+- Limit lines to 80 characters. Allow longer lines for URLs, code blocks,
+  tables, hashes, or commands that cannot be wrapped. Note exceptions inline.
+- Keep PowerShell help in standard comment-based help blocks. Add inline
+  comments where they explain a non-obvious reason or constraint.
 
 ## Quick Start
 
-- Read `README.md` first for project context and setup notes.
-- Run `git status --short --branch` before editing to confirm repo
-  state.
-- Run `git diff --stat` before committing to review the change scope.
-- Verification needed: add authoritative setup, run, or build
-  commands when this repository defines them.
+- Read `README.md` for Windows requirements and install scopes.
+- Import the checkout with `Import-Module ./PrinterExorcism.psd1`.
+- On Windows, use `Show-PrinterDiscovery` to inspect the current user.
 
 ## Environment
 
-- Git is required for day-to-day work in this repository.
-- Verification needed: document runtime versions, package managers,
-  and env vars when they exist.
+- The manifest requires PowerShell 5.1 or newer. Windows PowerShell 5.1 is
+  needed for full operation: cleanup uses `powershell.exe` and legacy WMI.
+- Node.js 22 or newer and npm are used for Git hooks and release tooling.
+- The Pages workflow uses Python 3.14 and the pinned Zensical dependency.
 
 ## Repository Overview
 
-- Root files hold the initial project overview, license, and repo
-  policies.
-- Verification needed: add top-level directories here when the repo
-  grows.
+- Root PowerShell files define the module and installer.
+- `Exorcist/` contains shared logging and private Windows printer scripts.
+- `docs/` contains Zensical pages and links to repository documents.
+- `.github/workflows/` contains GitHub Actions workflows.
+- `.husky/` contains the commit-message hook.
 
 ## Tracked Files Overview
 
-- `AGENTS.md`: AI coding agent instructions for this repository.
-- `LICENSE`: Project license text.
-- `README.md`: Primary repository overview and setup notes.
+- `.github/workflows/docs.yml`: build and deploy to GitHub Pages.
+- `.gitignore`: exclude dependencies and generated site output.
+- `.husky/commit-msg`: lint proposed commit messages.
+- `.versionrc.cjs`: synchronize release versions.
+- `AGENTS.md`: repository-level agent guidance.
+- `CHANGELOG.md`: generated release history.
+- `Exorcist/Common.ps1`: shared event logging.
+- `Exorcist/Private/Discover-Printers.ps1`: collect printer inventory.
+- `Exorcist/Private/PrinterExorcist.ps1`: perform cleanup and write status.
+- `Exorcist/Private/Watch-PrinterExorcism.ps1`: run and monitor cleanup phases.
+- `Install.ps1`: download and install the module in a selected scope.
+- `LICENSE`: GNU General Public License, version 3.
+- `NOTICE.md`: upstream attribution and rebuild reference.
+- `PrinterExorcism.psd1`: PowerShell module metadata and public exports.
+- `PrinterExorcism.psm1`: public discovery and cleanup entry points.
+- `README.md`: installation and command guide.
+- `commitlint.config.cjs`: Conventional Commit rules.
+- `docs/NOTICE.md`: link to `NOTICE.md` for the site.
+- `docs/commands.md`: link to `README.md` for the site.
+- `docs/index.md`: documentation home page.
+- `package-lock.json`: locked development packages.
+- `package.json`: Node.js development tools and release command.
+- `requirements-docs.txt`: pinned Zensical package.
+- `zensical.toml`: documentation navigation and theme.
 
 ## Architecture
 
-- This repository starts from a minimal scaffold and may not define
-  subsystems yet.
-- Verification needed: describe components, boundaries, and data flow
-  after they are introduced.
+- The installer unpacks the `main` archive and imports the copied manifest.
+- Public discovery commands delegate to `Discover-Printers.ps1`.
+- Cleanup starts a worker and reads its JSON status to decide whether to
+  retry under elevation. Logs and status are stored separately.
 
 ## Commands
 
-- `git status --short --branch`: show the current branch and worktree
-  state.
-- `git diff --stat`: review the size and spread of pending changes.
-- `git log --oneline --decorate -5`: inspect recent commit history.
-- Verification needed: document authoritative build, run, lint, and
-  task commands when the repository defines them.
+- `npm ci`: install development tools and initialize Husky.
+- `python -m venv .venv`: create a Python environment for docs.
+- `python -m pip install -r requirements-docs.txt`: install Zensical in the
+  activated environment.
+- `zensical build --clean`: build documentation into `site/`.
 
 ## Testing
 
-- Verification needed: add test commands and expectations when tests
-  exist.
-- Do not claim coverage, test gates, or suites that are not verified.
+- For a module smoke test, import `PrinterExorcism.psd1` and inspect
+  `Get-Command -Module PrinterExorcism` against the manifest.
+- Exercise registry, WMI, and installation changes in an isolated Windows
+  environment. Start with discovery before testing cleanup.
+- There is no tracked automated PowerShell test suite.
 
 ## Linting and Formatting
 
-- Verification needed: add formatter and linter commands after they
-  are introduced.
-- Keep changes minimal and consistent with the existing code style.
+- `npx commitlint --from <base> --to HEAD` checks a commit range.
+- Keep indentation and function naming consistent with surrounding
+  PowerShell code. Preserve the installer's UTF-8 BOM for PowerShell 5.1.
 
 ## CI and Release
 
-- Use Conventional Commits for every commit. Prefer a scope when it
-  adds clarity.
-- Never create, edit, or update `CHANGELOG.md` manually.
-- `CHANGELOG.md` is generated and maintained by release tooling only.
-- If release automation adds or changes generated files, let the
-  tooling own those updates.
+- `.github/workflows/docs.yml` deploys on pushes to `main` or manual runs.
+- Preview releases with `npm run release -- --dry-run`. Run
+  `npm run release` on `main` to generate the changelog, release commit, and
+  tag. Use stable, three-part numeric versions in the module manifest.
+- Push the release commit and tag. Use the generated changelog through the
+  latest release section as the GitHub notes, as `verg` does. Do not edit
+  `CHANGELOG.md` manually.
+- Use standalone Conventional Commit headers that describe the user-visible
+  result. Commit bodies and PR descriptions supply supplemental context.
+- Keep the default `commit-and-tag-version` changelog header and sections.
 
 ## Conventions
 
-- Use small, correct changes that fit the existing project structure.
-- Verify behavior from the actual codebase before documenting or
-  changing it.
-- Keep `AGENTS.md` as instructions, not as a changelog, diary, or work
-  log.
-- Do not add update notes, status logs, or change summaries to
-  `AGENTS.md`.
+- Keep each public command and its manifest export in sync.
+- Explain the reason for registry or elevation constraints in code comments.
+- Amend small related corrections into the relevant current-branch commit
+  when it is safe to rewrite, rather than adding fixup or cleanup commits.
+- Agents must never read, create, edit, delete, move, stage, commit, or
+  otherwise touch `todo.txt`. Only the user may modify it manually.
 
 ## Security and Compliance
 
-- Never commit secrets, credentials, tokens, or private keys.
-- Verify new dependencies, automation, and scripts before trusting
-  them.
+- Preserve `LICENSE` and upstream credit in `NOTICE.md`.
+- Do not commit credentials, private keys, or logs from real machines.
+- Verify which user hive and privilege level a cleanup operation targets.
 
 ## Dependencies and Services
 
-- Verification needed: document external services, databases, queues,
-  or storage when they are added.
-- Avoid assuming any third-party service exists until the repo proves
-  it.
+- The module uses the Windows registry, WMI, and PrintManagement.
+- GitHub hosts the installer archive, release tags, and Pages deployment.
 
 ## Troubleshooting
 
-- If repo behavior is unclear, inspect tracked files and git history
-  before making assumptions.
-- If a generated or managed file changes unexpectedly, verify which
-  tool owns it before editing.
+- For installation path errors, check the requested scope and whether the
+  PowerShell session is elevated.
+- If cleanup reports errors, inspect `PrinterCleanup.log`, the JSON status,
+  and the phase-one stdout and stderr logs.
+- The upstream discovery wrapper does not reliably forward `-TargetUser`
+  or `-JSON`. See the README for the verified invocation.
 
 ## Refining Existing AGENTS.md
 
-- Re-check every statement against the repository before keeping it.
-- Remove stale, duplicated, or vague guidance.
-- Replace placeholders with exact commands, paths, and verified
-  workflows.
-- Keep bullets short and easy for AI agents to scan.
-- Preserve this section order when improving the file.
+1. Verify each instruction against current files and workflows.
+2. Remove stale or duplicate guidance and retain the section order.
+3. Replace vague directions with exact commands and paths. Mark unresolved
+   claims as verification needed and identify what must be checked.
+4. Keep guidance short, specific, and easy to scan.
 
 ## Maintenance
 
-- After any code, config, or doc change, verify that `AGENTS.md` still
-  matches the repository.
-- When `AGENTS.md` needs an update, make it in a separate `docs`
-  Conventional Commit such as `docs(agents): update repo instructions`.
-- Keep `AGENTS.md` out of mixed code commits whenever possible.
-- Remove stale instructions instead of appending historical notes.
+- After any code, configuration, or documentation change, audit tracked
+  files, commands, versions, and workflows against this guide.
+- Update mismatches and keep the `todo.txt` rule explicit.
+- Remove stale instructions. Do not keep update notes or logs in this file.
