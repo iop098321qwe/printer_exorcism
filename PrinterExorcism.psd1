@@ -20,6 +20,7 @@
     ScriptsToProcess = @('Exorcist\Common.ps1')
 
     FunctionsToExport = @(
+        'Start-PrinterExorcismSession',
         'Show-PrinterDiscovery',
         'Invoke-PrinterDiscovery',
         'Invoke-PrinterExorcism'

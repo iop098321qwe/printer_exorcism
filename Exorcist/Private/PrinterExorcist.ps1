@@ -1,7 +1,11 @@
 param(
     [switch]$FullCleanup,
     [switch]$CompareGPO,
+    [string]$RetryPrinters,
+    [string]$RetryGhosts,
     [string]$TargetUser,
+    [switch]$RetryOnly,
+    [switch]$NoSelfElevation,
     [string]$StatusPath,
     [string]$LogPath,
     [ValidateSet("Info", "Warning", "Critical", "Debug")]
@@ -808,92 +812,94 @@ if ($CompareGPO) {
     Log "Discovered $($AllowedGpoPrinterKeys.Count) GPO-managed printer connection(s)." "Info"
 }
 
-Log "Removing user-space printer registry entries..." "Info"
-$ConnectionsKey = "$HKCU\\Printers\\Connections"
-$UserPolicyPrinterPaths = @(
-    "$HKCU\\Software\\Policies\\Microsoft\\Windows NT\\Printers\\PushedConnections",
-    "$HKCU\\Software\\Policies\\Microsoft\\Windows NT\\Printers\\PushedPrinterConnectionStore"
-)
+if (-not $RetryOnly) {
+    Log "Removing user-space printer registry entries..." "Info"
+    $ConnectionsKey = "$HKCU\\Printers\\Connections"
+    $UserPolicyPrinterPaths = @(
+        "$HKCU\\Software\\Policies\\Microsoft\\Windows NT\\Printers\\PushedConnections",
+        "$HKCU\\Software\\Policies\\Microsoft\\Windows NT\\Printers\\PushedPrinterConnectionStore"
+    )
 
-Add-PrinterConnectionCandidatesFromKeyPath -Path $ConnectionsKey
-foreach ($policyPath in $UserPolicyPrinterPaths) {
-    Add-PrinterConnectionCandidatesFromKeyPath -Path $policyPath
-}
-
-if ($CanRunPerUserPrintUiCleanup) {
-    Invoke-PrintUiPrinterConnectionRemoval -ConnectionNames @($script:ConnectionCleanupTargets)
-}
-
-$UserRegPaths = @(
-    "$HKCU\\Printers\\ConvertUserDevModesCount",
-    "$HKCU\\Printers\\DevModePerUser",
-    "$HKCU\\Printers\\DevModes2",
-    "$HKCU\\Printers\\Defaults",
-    "$HKCU\\Printers\\Settings",
-    "$HKCU\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Devices",
-    "$HKCU\\Software\\Microsoft\\Windows NT\\CurrentVersion\\PrinterPorts"
-)
-foreach ($path in $UserRegPaths) {
-    if (Test-Path $path) {
-        try {
-            Remove-Item -Path $path -Recurse -Force -ErrorAction Stop
-            Log "Removed: $path" "Info"
-        } catch {
-            Log "Failed to remove ${path}: $_" "Warning"
-        }
-    } else {
-        Log "No entry at: $path" "Debug"
+    Add-PrinterConnectionCandidatesFromKeyPath -Path $ConnectionsKey
+    foreach ($policyPath in $UserPolicyPrinterPaths) {
+        Add-PrinterConnectionCandidatesFromKeyPath -Path $policyPath
     }
-}
 
-if ($CompareGPO) {
-    $Active = @(Get-ChildItem -Path $ConnectionsKey -ErrorAction SilentlyContinue)
-    foreach ($conn in $Active) {
-        $info = Get-PrinterConnectionInfo -Name $conn.PSChildName
-        $keep = $false
-        if ($info -and $info.CanonicalKey) {
-            $keep = $AllowedGpoPrinterKeys.Contains($info.CanonicalKey)
-        }
-        if ($keep) {
-            Log "Keeping GPO-managed printer connection: $($conn.PSChildName)" "Debug"
-            continue
-        }
-        try {
-            Remove-Item -Path $conn.PSPath -Recurse -Force
-            Log "Removed non-GPO printer connection: $($conn.PSChildName)" "Info"
-        } catch {
-            Log "Failed to remove non-GPO connection: $($conn.PSChildName)" "Warning"
-        }
+    if ($CanRunPerUserPrintUiCleanup) {
+        Invoke-PrintUiPrinterConnectionRemoval -ConnectionNames @($script:ConnectionCleanupTargets)
     }
-} else {
-    if (Test-Path $ConnectionsKey) {
-        try {
-            Remove-Item -Path $ConnectionsKey -Recurse -Force
-            Log "Removed all printer connections" "Info"
-        } catch {
-            Log "Failed to remove connections: $_" "Warning"
-        }
-    } else {
-        Log "No printer connections found" "Debug"
-    }
-}
 
-Remove-PolicyPushedPrinterConnections -UserRegistryRoot $HKCU -CompareGPO:$CompareGPO -AllowedGpoPrinterKeys $AllowedGpoPrinterKeys
-
-$DefaultKey = "$HKCU\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Windows"
-if (Test-Path $DefaultKey) {
-    try {
-        $defaultDevice = (Get-ItemProperty -Path $DefaultKey -Name "Device").Device
-        $deviceName = $defaultDevice.Split(",")[0]
-        $Printers = Get-WmiObject -Query "Select * from Win32_Printer"
-        if ($BuiltinPrinters -notcontains $deviceName -and ($Printers.Name -notcontains $deviceName)) {
-            Remove-ItemProperty -Path $DefaultKey -Name "Device"
-            Log "Removed invalid default printer: $deviceName" "Info"
+    $UserRegPaths = @(
+        "$HKCU\\Printers\\ConvertUserDevModesCount",
+        "$HKCU\\Printers\\DevModePerUser",
+        "$HKCU\\Printers\\DevModes2",
+        "$HKCU\\Printers\\Defaults",
+        "$HKCU\\Printers\\Settings",
+        "$HKCU\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Devices",
+        "$HKCU\\Software\\Microsoft\\Windows NT\\CurrentVersion\\PrinterPorts"
+    )
+    foreach ($path in $UserRegPaths) {
+        if (Test-Path $path) {
+            try {
+                Remove-Item -Path $path -Recurse -Force -ErrorAction Stop
+                Log "Removed: $path" "Info"
+            } catch {
+                Log "Failed to remove ${path}: $_" "Warning"
+            }
         } else {
-            Log "Default printer is valid: $deviceName" "Debug"
+            Log "No entry at: $path" "Debug"
         }
-    } catch {
-        Log "Could not inspect default printer setting: $_" "Warning"
+    }
+
+    if ($CompareGPO) {
+        $Active = @(Get-ChildItem -Path $ConnectionsKey -ErrorAction SilentlyContinue)
+        foreach ($conn in $Active) {
+            $info = Get-PrinterConnectionInfo -Name $conn.PSChildName
+            $keep = $false
+            if ($info -and $info.CanonicalKey) {
+                $keep = $AllowedGpoPrinterKeys.Contains($info.CanonicalKey)
+            }
+            if ($keep) {
+                Log "Keeping GPO-managed printer connection: $($conn.PSChildName)" "Debug"
+                continue
+            }
+            try {
+                Remove-Item -Path $conn.PSPath -Recurse -Force
+                Log "Removed non-GPO printer connection: $($conn.PSChildName)" "Info"
+            } catch {
+                Log "Failed to remove non-GPO connection: $($conn.PSChildName)" "Warning"
+            }
+        }
+    } else {
+        if (Test-Path $ConnectionsKey) {
+            try {
+                Remove-Item -Path $ConnectionsKey -Recurse -Force
+                Log "Removed all printer connections" "Info"
+            } catch {
+                Log "Failed to remove connections: $_" "Warning"
+            }
+        } else {
+            Log "No printer connections found" "Debug"
+        }
+    }
+
+    Remove-PolicyPushedPrinterConnections -UserRegistryRoot $HKCU -CompareGPO:$CompareGPO -AllowedGpoPrinterKeys $AllowedGpoPrinterKeys
+
+    $DefaultKey = "$HKCU\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Windows"
+    if (Test-Path $DefaultKey) {
+        try {
+            $defaultDevice = (Get-ItemProperty -Path $DefaultKey -Name "Device").Device
+            $deviceName = $defaultDevice.Split(",")[0]
+            $Printers = Get-WmiObject -Query "Select * from Win32_Printer"
+            if ($BuiltinPrinters -notcontains $deviceName -and ($Printers.Name -notcontains $deviceName)) {
+                Remove-ItemProperty -Path $DefaultKey -Name "Device"
+                Log "Removed invalid default printer: $deviceName" "Info"
+            } else {
+                Log "Default printer is valid: $deviceName" "Debug"
+            }
+        } catch {
+            Log "Could not inspect default printer setting: $_" "Warning"
+        }
     }
 }
 
@@ -908,30 +914,55 @@ foreach ($printer in $Printers) {
             $isGpoManagedPrinter = $AllowedGpoPrinterKeys.Contains($printerInfo.CanonicalKey)
         }
 
-        if ($CompareGPO -and $isGpoManagedPrinter) {
-            Log "Keeping GPO-managed printer: $($printer.Name)" "Debug"
-            continue
-        }
-        try {
-            $deleteResult = $printer.Delete()
-            $deleteReturnValue = Get-WmiMethodReturnValue -Result $deleteResult
-            if ($deleteReturnValue -eq 0) {
-                Log "Removed printer: $($printer.Name)" "Info"
-                $CleanedPrinters = Add-StatusItem $CleanedPrinters $printer.Name
-            } else {
-                Log "Failed to remove: $($printer.Name) - WMI returned $deleteReturnValue" "Warning"
+        if ($RetryOnly) {
+            if ($RetryPrinters -and ($RetryPrinters -split "\|") -contains $printer.Name) {
+                try {
+                    $deleteResult = $printer.Delete()
+                    $deleteReturnValue = Get-WmiMethodReturnValue -Result $deleteResult
+                    if ($deleteReturnValue -eq 0) {
+                        Log "Retried and removed: $($printer.Name)" "Info"
+                        $CleanedPrinters = Add-StatusItem $CleanedPrinters $printer.Name
+                    } else {
+                        Log "Still failed to remove: $($printer.Name) - WMI returned $deleteReturnValue" "Critical"
+                        $FailedPrinters = Add-StatusItem $FailedPrinters $printer.Name
+                    }
+                } catch {
+                    Log "Still failed to remove: $($printer.Name)" "Critical"
+                    $FailedPrinters = Add-StatusItem $FailedPrinters $printer.Name
+                }
+            }
+        } else {
+            if ($CompareGPO -and $isGpoManagedPrinter) {
+                Log "Keeping GPO-managed printer: $($printer.Name)" "Debug"
+                continue
+            }
+            try {
+                $deleteResult = $printer.Delete()
+                $deleteReturnValue = Get-WmiMethodReturnValue -Result $deleteResult
+                if ($deleteReturnValue -eq 0) {
+                    Log "Removed printer: $($printer.Name)" "Info"
+                    $CleanedPrinters = Add-StatusItem $CleanedPrinters $printer.Name
+                } else {
+                    Log "Failed to remove: $($printer.Name) - WMI returned $deleteReturnValue" "Warning"
+                    $FailedPrinters = Add-StatusItem $FailedPrinters $printer.Name
+                }
+            } catch {
+                Log "Failed to remove: $($printer.Name)" "Warning"
                 $FailedPrinters = Add-StatusItem $FailedPrinters $printer.Name
             }
-        } catch {
-            Log "Failed to remove: $($printer.Name)" "Warning"
-            $FailedPrinters = Add-StatusItem $FailedPrinters $printer.Name
         }
-    } else {
+    } elseif (-not $RetryOnly) {
         Log "Keeping built-in printer: $($printer.Name)" "Debug"
     }
 }
 
-if ($IsAdmin) {
+# Mark ghost detection for the elevated pass when running without admin rights.
+if (-not $RetryOnly -and -not $IsAdmin) {
+    $FailedGhosts = Add-StatusItem $FailedGhosts "_DEFER_GHOST_CLEANUP_"
+    Log "Skipped ghost detection: elevation required. Scheduling retry..." "Warning"
+}
+
+if ($IsAdmin -or $RetryOnly) {
     try {
         Write-Verbose "Enumerating printers via Get-Printer..."
         $AllPrinters = Get-Printer -ErrorAction Stop
@@ -1112,7 +1143,39 @@ $FailedPrinters = @($FailedPrinters | Where-Object { -not [string]::IsNullOrWhit
 $CleanedGhosts = @($CleanedGhosts | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | Sort-Object -Unique)
 $FailedGhosts = @($FailedGhosts | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | Sort-Object -Unique)
 
-Write-StatusJson -Printers $FailedPrinters -Ghosts $FailedGhosts -CleanedPrinters $CleanedPrinters -CleanedGhosts $CleanedGhosts -Phase 1
+$phaseNum = if ($RetryOnly) { 2 } else { 1 }
+Write-StatusJson -Printers $FailedPrinters -Ghosts $FailedGhosts -CleanedPrinters $CleanedPrinters -CleanedGhosts $CleanedGhosts -Phase $phaseNum
+
+# The session watcher passes NoSelfElevation to own the retry itself.
+if (-not $NoSelfElevation -and -not $RetryOnly -and ($FailedPrinters -or $FailedGhosts)) {
+    $scriptPath = $MyInvocation.MyCommand.Definition
+    $printerArg = ($FailedPrinters -join '|')
+    $ghostArg   = ($FailedGhosts   -join '|')
+
+    $argsList   = @(
+        '-NoProfile',
+        '-ExecutionPolicy', 'Bypass',
+        '-File',           "`"$scriptPath`"",
+        '-RetryOnly',
+        '-RetryPrinters',  "`"$printerArg`"",
+        '-RetryGhosts',    "`"$ghostArg`""
+    )
+
+    Log "Some cleanup failed. Relaunching with elevation to retry targeted steps..." "Warning"
+    Log "Elevation Command: powershell.exe $($argsList -join ' ')" "Debug"
+
+    $p = Start-Process -FilePath powershell.exe `
+                       -ArgumentList $argsList `
+                       -Verb RunAs -WindowStyle Hidden `
+                       -PassThru -Wait
+
+    if ($p.ExitCode -ne 0) {
+        Log "Elevated run cancelled or failed (exit $($p.ExitCode))." "Critical"
+    }
+    exit
+}
+
+
 # Leave hives that were already mounted in place.
 if ($MountedHive) {
     try {
