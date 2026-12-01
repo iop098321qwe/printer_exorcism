@@ -21,7 +21,8 @@
 
     FunctionsToExport = @(
         'Show-PrinterDiscovery',
-        'Invoke-PrinterDiscovery'
+        'Invoke-PrinterDiscovery',
+        'Invoke-PrinterExorcism'
     )
 
     CmdletsToExport = @()

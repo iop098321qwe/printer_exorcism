@@ -9,6 +9,31 @@ $privatePath = Join-Path $PSScriptRoot 'Exorcist\Private'
 $commonPath = Join-Path $PSScriptRoot 'Exorcist'
 
 . (Join-Path $commonPath 'Common.ps1')
+
+function Invoke-PrinterExorcism {
+    <#
+    .SYNOPSIS
+        Removes printer mappings and stale settings.
+    .EXAMPLE
+        Invoke-PrinterExorcism -FullCleanup
+    #>
+    [CmdletBinding()]
+    param(
+        [switch]$FullCleanup,
+        [ValidateSet("Info", "Warning", "Critical", "Debug")]
+        [string]$Verbosity = "Critical"
+    )
+
+    if (-not ($FullCleanup)) {
+        Get-Help Invoke-PrinterExorcism -Examples
+        return
+    }
+
+    $scriptPath = Join-Path $PSScriptRoot "Exorcist\Private\PrinterExorcist.ps1"
+    $cleanupArgs = @('-Verbosity', $Verbosity)
+    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $scriptPath @cleanupArgs
+}
+Export-ModuleMember -Function Invoke-PrinterExorcism
 function Show-PrinterDiscovery {
     <#
     .SYNOPSIS
