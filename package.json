@@ -1,20 +1,21 @@
 {
   "name": "printer-exorcism",
-  "version": "0.0.0",
+  "version": "0.0.1",
+  "private": true,
   "description": "PowerShell tools to discover and clean up Windows printer mappings.",
-  "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "prepare": "husky"
+    "prepare": "husky",
+    "release": "commit-and-tag-version"
   },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/iop098321qwe/printer-exorcism.git"
   },
-  "keywords": [],
-  "author": "",
-  "license": "GPL-3.0-or-later",
+  "license": "GPL-3.0-only",
   "type": "commonjs",
+  "engines": {
+    "node": ">=22"
+  },
   "bugs": {
     "url": "https://github.com/iop098321qwe/printer-exorcism/issues"
   },
@@ -22,6 +23,7 @@
   "devDependencies": {
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
+    "commit-and-tag-version": "13.5.0",
     "husky": "^9.1.7"
   }
 }
