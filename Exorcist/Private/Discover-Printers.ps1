@@ -1,8 +1,15 @@
 <#
 .SYNOPSIS
-    Inventories printers for the current user without removing them.
+    Inventories printers and printer-related registry entries.
+.DESCRIPTION
+    Reports printer mappings, policy connections, and potential ghost entries
+    without removing printers. Writes a JSON report when requested.
 #>
 
+param (
+    [string]$TargetUser,
+    [switch]$JSON
+)
 
 . "$PSScriptRoot\..\Common.ps1"
 
@@ -17,8 +24,67 @@ function Log {
     Log-PrinterEvent -msg $Message -Level $Level.ToString() -LogPath $LogPath -Verbosity $ConsoleLevel
 }
 
-$Root = "HKCU:"
-$TargetUser = $env:USERNAME
+function Get-LoadedUserHiveRoot {
+    param(
+        [Parameter(Mandatory)]
+        [string]$UserName
+    )
+
+    $profileList = "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList"
+
+    try {
+        $profile = Get-ChildItem -Path $profileList -ErrorAction Stop |
+            ForEach-Object {
+                $props = Get-ItemProperty -Path $_.PSPath -Name ProfileImagePath -ErrorAction SilentlyContinue
+                [pscustomobject]@{
+                    Sid = $_.PSChildName
+                    ProfileImagePath = $props.ProfileImagePath
+                }
+            } |
+            Where-Object {
+                $_.ProfileImagePath -and (Split-Path $_.ProfileImagePath -Leaf) -ieq $UserName
+            } |
+            Select-Object -First 1
+
+        if ($profile) {
+            $root = "Registry::HKEY_USERS\$($profile.Sid)"
+            if (Test-Path $root) {
+                return $root
+            }
+        }
+    } catch {
+        Log "Failed to resolve loaded hive for ${UserName}: $_" Debug
+    }
+
+    return $null
+}
+
+$Mounted = $false
+$CurrentUser = $env:USERNAME
+if ($TargetUser -and $TargetUser -ne $CurrentUser) {
+    $HivePath = "C:\Users\$TargetUser\NTUSER.DAT"
+    $MountPoint = "HKU\TempHive_Discovery"
+    $LoadedHiveRoot = Get-LoadedUserHiveRoot -UserName $TargetUser
+    # Reuse an existing mount so discovery unloads only its own hive.
+    if ($LoadedHiveRoot) {
+        $Root = $LoadedHiveRoot
+        Log "Using already-loaded hive for discovery: $TargetUser"
+    } else {
+        try {
+            reg load $MountPoint $HivePath | Out-Null
+            $Root = "Registry::HKU\TempHive_Discovery"
+            $Mounted = $true
+            Log "Loaded hive for discovery: $TargetUser"
+        } catch {
+            Log "Failed to load user hive: $_" Critical
+            return
+        }
+    }
+} else {
+    $Root = "HKCU:"
+    $TargetUser = $env:USERNAME
+}
+
 $Discovery = [ordered]@{
     user = $TargetUser
     default_printer = $null
@@ -155,4 +221,15 @@ try {
     }
 } catch {
     Log "Get-Printer failed: $_" Warning
+}
+
+if ($JSON) {
+    $jsonOut = Join-Path $env:TEMP "PrinterDiscovery.$($TargetUser).json"
+    $Discovery | ConvertTo-Json -Depth 5 | Set-Content -Path $jsonOut -Encoding UTF8
+    Write-Host "`nDiscovery saved to: $jsonOut" -ForegroundColor Gray
+}
+
+if ($Mounted) {
+    reg unload $MountPoint | Out-Null
+    Write-Host "`nUnmounted user hive: $TargetUser" -ForegroundColor DarkGray
 }

@@ -20,7 +20,8 @@
     ScriptsToProcess = @('Exorcist\Common.ps1')
 
     FunctionsToExport = @(
-        'Show-PrinterDiscovery'
+        'Show-PrinterDiscovery',
+        'Invoke-PrinterDiscovery'
     )
 
     CmdletsToExport = @()
