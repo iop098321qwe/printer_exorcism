@@ -19,6 +19,7 @@ function Start-PrinterExorcismSession {
     param(
         [switch]$FullCleanup,
         [switch]$CompareGPO,
+        [switch]$Automated,
         [string]$RetryPrinters,
         [string]$RetryGhosts,
         [string]$TargetUser,
@@ -124,9 +125,16 @@ function Start-PrinterExorcismSession {
         return 0
     }
 
-    $StatusDir = [Environment]::GetFolderPath('Desktop')
-    if (-not (Test-Path $StatusDir)) {
-        $StatusDir = Join-Path $env:USERPROFILE 'Documents'
+    if ($Automated) {
+        $StatusDir = Join-Path $env:LOCALAPPDATA 'PrinterExorcist'
+        if (-not (Test-Path $StatusDir)) {
+            New-Item -ItemType Directory -Path $StatusDir -Force | Out-Null
+        }
+    } else {
+        $StatusDir = [Environment]::GetFolderPath('Desktop')
+        if (-not (Test-Path $StatusDir)) {
+            $StatusDir = Join-Path $env:USERPROFILE 'Documents'
+        }
     }
 
     $StatusPath = Join-Path $StatusDir 'PrinterCleanup.status.json'
@@ -148,6 +156,7 @@ function Start-PrinterExorcismSession {
         $args += @("-Verbosity", $PrinterVerbosity)
         if ($FullCleanup)    { $args += "-FullCleanup" }
         if ($CompareGPO)     { $args += "-CompareGPO" }
+        if ($Automated)      { $args += "-Automated" }
         if ($RetryOnly)      { $args += "-RetryOnly" }
         if ($RetryPrinters)  { $args += @("-RetryPrinters", "`"$RetryPrinters`"") }
         if ($RetryGhosts)    { $args += @("-RetryGhosts", "`"$RetryGhosts`"") }
@@ -312,6 +321,7 @@ function Start-PrinterExorcismSession {
         if ($status.failed_ghosts.Count -gt 0) {
             $innerArgsList += '-RetryGhosts', "`"$($status.failed_ghosts -join '|')`""
         }
+        if ($Automated)   { $innerArgsList += '-Automated'   }
         if ($FullCleanup) { $innerArgsList += '-FullCleanup' }
         if ($CompareGPO)  { $innerArgsList += '-CompareGPO'  }
         $innerArgsList += '-TargetUser', "`"$TargetUser`""

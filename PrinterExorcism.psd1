@@ -21,6 +21,8 @@
 
     FunctionsToExport = @(
         'Start-PrinterExorcismSession',
+        'Make-PrintersSuffer',
+        'Start-SystemWidePrinterCleanup',
         'Show-PrinterDiscovery',
         'Invoke-PrinterDiscovery',
         'Invoke-PrinterExorcism'

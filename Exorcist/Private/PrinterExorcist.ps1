@@ -1,6 +1,7 @@
 param(
     [switch]$FullCleanup,
     [switch]$CompareGPO,
+    [switch]$Automated,
     [string]$RetryPrinters,
     [string]$RetryGhosts,
     [string]$TargetUser,
@@ -33,9 +34,17 @@ $BuiltinPrinters = @(
 )
 
 if (-not $LogPath -or -not $StatusPath) {
-    $OutputDir = [Environment]::GetFolderPath("Desktop")
-    if (-not (Test-Path $OutputDir)) {
-        $OutputDir = Join-Path $env:USERPROFILE "Documents"
+    if ($Automated) {
+        # Use a local directory for unattended and redirected-profile sessions.
+        $OutputDir = Join-Path $env:LOCALAPPDATA "PrinterExorcist"
+        if (-not (Test-Path $OutputDir)) {
+            New-Item -ItemType Directory -Path $OutputDir -Force | Out-Null
+        }
+    } else {
+        $OutputDir = [Environment]::GetFolderPath("Desktop")
+        if (-not (Test-Path $OutputDir)) {
+            $OutputDir = Join-Path $env:USERPROFILE "Documents"
+        }
     }
 
     if (-not $LogPath) {
