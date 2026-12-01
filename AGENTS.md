@@ -52,12 +52,10 @@ release tooling in this repository.
 - `Exorcist/Private/Watch-PrinterExorcism.ps1`: run and monitor cleanup phases.
 - `Install.ps1`: download and install the module in a selected scope.
 - `LICENSE`: GNU General Public License, version 3.
-- `NOTICE.md`: upstream attribution and rebuild reference.
 - `PrinterExorcism.psd1`: PowerShell module metadata and public exports.
 - `PrinterExorcism.psm1`: public discovery and cleanup entry points.
 - `README.md`: installation and command guide.
 - `commitlint.config.cjs`: Conventional Commit rules.
-- `docs/NOTICE.md`: link to `NOTICE.md` for the site.
 - `docs/commands.md`: link to `README.md` for the site.
 - `docs/index.md`: documentation home page.
 - `package-lock.json`: locked development packages.
@@ -118,7 +116,7 @@ release tooling in this repository.
 
 ## Security and Compliance
 
-- Preserve `LICENSE` and upstream credit in `NOTICE.md`.
+- Preserve `LICENSE` and upstream credit in `README.md`.
 - Do not commit credentials, private keys, or logs from real machines.
 - Verify which user hive and privilege level a cleanup operation targets.
 

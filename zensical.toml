@@ -1,14 +1,13 @@
 [project]
 site_name = "PrinterExorcism"
 site_description = "Discover and clean up Windows printer mappings."
-site_url = "https://iop098321qwe.github.io/printer-exorcism/"
-repo_url = "https://github.com/iop098321qwe/printer-exorcism"
-repo_name = "iop098321qwe/printer-exorcism"
+site_url = "https://iop098321qwe.github.io/printer_exorcism/"
+repo_url = "https://github.com/iop098321qwe/printer_exorcism"
+repo_name = "iop098321qwe/printer_exorcism"
 
 nav = [
   { "Home" = "index.md" },
   { "Installation and commands" = "commands.md" },
-  { "Upstream attribution" = "NOTICE.md" },
 ]
 
 [project.theme]

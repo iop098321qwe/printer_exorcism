@@ -16,7 +16,7 @@ Download the installer from this repository, review it, then run it:
 
 ```powershell
 Invoke-WebRequest -UseBasicParsing `
-    -Uri 'https://raw.githubusercontent.com/iop098321qwe/printer-exorcism/main/Install.ps1' `
+    -Uri 'https://raw.githubusercontent.com/iop098321qwe/printer_exorcism/main/Install.ps1' `
     -OutFile .\Install.ps1
 
 .\Install.ps1
@@ -86,6 +86,8 @@ no cleanup options, it defaults to full automated removal.
 ## License and credits
 
 Licensed under the [GNU General Public License, version 3][license].
-See [upstream attribution](NOTICE.md) for project lineage and credits.
+Originally based on [PrinterExorcism][upstream] by Michael Levesque and
+upstream contributors. Dallas Elliott maintains this independent edition.
 
-[license]: https://github.com/iop098321qwe/printer-exorcism/blob/main/LICENSE
+[license]: https://github.com/iop098321qwe/printer_exorcism/blob/main/LICENSE
+[upstream]: https://github.com/r0tifer/PrinterExorcism/tree/4397ee0e407797d81241ec2c84557188096cd35b

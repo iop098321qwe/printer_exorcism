@@ -39,7 +39,7 @@
             Tags = @('printers', 'cleanup', 'powershell', 'gpo', 'registry', 'automation')
 
             LicenseUri = 'https://www.gnu.org/licenses/gpl-3.0.html'
-            ProjectUri = 'https://github.com/iop098321qwe/printer-exorcism'
+            ProjectUri = 'https://github.com/iop098321qwe/printer_exorcism'
         }
     }
 }

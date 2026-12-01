@@ -23,11 +23,11 @@ if ($Host.Name -eq 'ConsoleHost' -and [Console]::OutputEncoding.CodePage -ne 650
     }
 }
 
-$zipUrl      = "https://github.com/iop098321qwe/printer-exorcism/archive/refs/heads/main.zip"
+$zipUrl      = "https://github.com/iop098321qwe/printer_exorcism/archive/refs/heads/main.zip"
 $tempRoot    = if ([string]::IsNullOrWhiteSpace($env:TEMP)) { [System.IO.Path]::GetTempPath() } else { $env:TEMP }
 $zipFile     = Join-Path $tempRoot 'PrinterExorcism.zip'
 $extractRoot = Join-Path $tempRoot ("PrinterExorcism-{0}" -f ([guid]::NewGuid().ToString('N')))
-$destPath    = Join-Path $extractRoot 'printer-exorcism-main'
+$destPath    = Join-Path $extractRoot 'printer_exorcism-main'
 
 $Emoji = @{
     OK          = '✅'
