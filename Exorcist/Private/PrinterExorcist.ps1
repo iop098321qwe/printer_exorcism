@@ -1,4 +1,5 @@
 param(
+    [switch]$CompareGPO,
     [string]$TargetUser,
     [string]$StatusPath,
     [string]$LogPath,
@@ -102,6 +103,115 @@ function Get-LoadedUserHiveRoot {
     return $null
 }
 
+function Normalize-PrinterServerName {
+    param(
+        [string]$ServerName
+    )
+
+    if ([string]::IsNullOrWhiteSpace($ServerName)) {
+        return $null
+    }
+
+    $normalized = $ServerName.Trim().TrimStart('\')
+    if ($normalized -match '^(?<host>[^\.]+)\..+$') {
+        $normalized = $Matches.host
+    }
+
+    return $normalized.ToLowerInvariant()
+}
+
+function Normalize-PrinterShareName {
+    param(
+        [string]$ShareName
+    )
+
+    if ([string]::IsNullOrWhiteSpace($ShareName)) {
+        return $null
+    }
+
+    return $ShareName.Trim().ToLowerInvariant()
+}
+
+function Get-PrinterConnectionInfo {
+    param(
+        [string]$Name
+    )
+
+    if ([string]::IsNullOrWhiteSpace($Name)) {
+        return $null
+    }
+
+    $value = $Name.Trim()
+    $server = $null
+    $share = $null
+
+    if ($value -match '^\\\\(?<server>[^\\]+)\\(?<share>.+)$') {
+        $server = $Matches.server
+        $share = $Matches.share
+    } elseif ($value -match '^,,(?<server>[^,]+),(?<share>.+)$') {
+        $server = $Matches.server
+        $share = $Matches.share
+    } elseif ($value -match '^(?<share>.+?)\s+on\s+(?<server>.+)$') {
+        $server = $Matches.server
+        $share = $Matches.share
+    }
+
+    if (-not $server -or -not $share) {
+        return $null
+    }
+
+    $serverShort = Normalize-PrinterServerName -ServerName $server
+    $shareNormalized = Normalize-PrinterShareName -ShareName $share
+    $canonicalKey = $null
+    if ($serverShort -and $shareNormalized) {
+        $canonicalKey = "$serverShort|$shareNormalized"
+    }
+
+    return [pscustomobject]@{
+        RawName              = $Name
+        Server               = $server.Trim()
+        ServerShort          = $serverShort
+        Share                = $share.Trim()
+        ShareNormalized      = $shareNormalized
+        CanonicalKey         = $canonicalKey
+        PreferredDisplayName = "$($share.Trim()) on $($server.Trim())"
+        PreferredPathName    = "\\$($server.Trim())\$($share.Trim())"
+    }
+}
+
+function Get-GpoPrinterConnections {
+    param(
+        [string]$UserRegistryRoot = "HKCU:"
+    )
+
+    $paths = @(
+        "$UserRegistryRoot\\Software\\Policies\\Microsoft\\Windows NT\\Printers\\Connections",
+        "$UserRegistryRoot\\Software\\Policies\\Microsoft\\Windows NT\\Printers\\PushedConnections",
+        "HKLM:\SOFTWARE\Policies\Microsoft\Windows NT\CurrentVersion\Print\Connections",
+        "HKLM:\SOFTWARE\Policies\Microsoft\Windows NT\Printers\Connections"
+    ) | Select-Object -Unique
+
+    $results = @()
+    foreach ($path in $paths) {
+        if (-not (Test-Path $path)) {
+            continue
+        }
+
+        foreach ($item in Get-ChildItem -Path $path -ErrorAction SilentlyContinue) {
+            $info = Get-PrinterConnectionInfo -Name $item.PSChildName
+            if ($info) {
+                $results += $info
+            }
+        }
+    }
+
+    return $results
+}
+
+function New-PrinterKeySet {
+    return New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::OrdinalIgnoreCase)
+}
+
 function Add-StatusItem {
     param(
         [string[]]$Items,
@@ -137,6 +247,57 @@ function Get-WmiMethodReturnValue {
     }
 
     return 0
+}
+
+function Remove-PolicyPushedPrinterConnections {
+    param(
+        [string]$UserRegistryRoot = "HKCU:",
+        [bool]$CompareGPO,
+        [System.Collections.Generic.HashSet[string]]$AllowedGpoPrinterKeys
+    )
+
+    $pushedConnectionsPath = "$UserRegistryRoot\\Software\\Policies\\Microsoft\\Windows NT\\Printers\\PushedConnections"
+    if (Test-Path $pushedConnectionsPath) {
+        foreach ($item in Get-ChildItem -Path $pushedConnectionsPath -ErrorAction SilentlyContinue) {
+            $info = Get-PrinterConnectionInfo -Name $item.PSChildName
+            $keep = $false
+            if ($CompareGPO -and $info -and $info.CanonicalKey) {
+                $keep = $AllowedGpoPrinterKeys.Contains($info.CanonicalKey)
+            }
+
+            if ($keep) {
+                Log "Keeping GPO-managed pushed printer connection: $($item.PSChildName)" "Debug"
+                continue
+            }
+
+            try {
+                Remove-Item -Path $item.PSPath -Recurse -Force -ErrorAction Stop
+                Log "Removed pushed printer connection: $($item.PSChildName)" "Info"
+            } catch {
+                Log "Failed to remove pushed printer connection: $($item.PSChildName) - $_" "Warning"
+            }
+        }
+    } else {
+        Log "No pushed printer connections found at: $pushedConnectionsPath" "Debug"
+    }
+
+    $pushedStorePath = "$UserRegistryRoot\\Software\\Policies\\Microsoft\\Windows NT\\Printers\\PushedPrinterConnectionStore"
+    if (-not (Test-Path $pushedStorePath)) {
+        Log "No pushed printer connection store found at: $pushedStorePath" "Debug"
+        return
+    }
+
+    if ($CompareGPO) {
+        Log "Leaving pushed printer connection store intact during CompareGPO mode: $pushedStorePath" "Debug"
+        return
+    }
+
+    try {
+        Remove-Item -Path $pushedStorePath -Recurse -Force -ErrorAction Stop
+        Log "Removed pushed printer connection store: $pushedStorePath" "Info"
+    } catch {
+        Log "Failed to remove pushed printer connection store: $pushedStorePath - $_" "Warning"
+    }
 }
 
 function Write-StatusJson {
@@ -205,6 +366,26 @@ if ($TargetUser -and $TargetUser -ne $CurrentUser) {
     Log "Using live HKCU for current user: $TargetUser" "Info"
 }
 
+$GpoPrinterConnections = @()
+$AllowedGpoPrinterKeys = New-PrinterKeySet
+$PreferredGpoPrinterNames = New-PrinterKeySet
+if ($CompareGPO) {
+    $GpoPrinterConnections = Get-GpoPrinterConnections -UserRegistryRoot $HKCU
+    foreach ($connection in $GpoPrinterConnections) {
+        if ($connection.CanonicalKey) {
+            $null = $AllowedGpoPrinterKeys.Add($connection.CanonicalKey)
+        }
+        if ($connection.PreferredDisplayName) {
+            $null = $PreferredGpoPrinterNames.Add($connection.PreferredDisplayName)
+        }
+        if ($connection.PreferredPathName) {
+            $null = $PreferredGpoPrinterNames.Add($connection.PreferredPathName)
+        }
+    }
+
+    Log "Discovered $($AllowedGpoPrinterKeys.Count) GPO-managed printer connection(s)." "Info"
+}
+
 Log "Removing user-space printer registry entries..." "Info"
 $ConnectionsKey = "$HKCU\\Printers\\Connections"
 $UserRegPaths = @(
@@ -229,16 +410,40 @@ foreach ($path in $UserRegPaths) {
     }
 }
 
-if (Test-Path $ConnectionsKey) {
-    try {
-        Remove-Item -Path $ConnectionsKey -Recurse -Force
-        Log "Removed all printer connections" "Info"
-    } catch {
-        Log "Failed to remove connections: $_" "Warning"
+if ($CompareGPO) {
+    $Active = @(Get-ChildItem -Path $ConnectionsKey -ErrorAction SilentlyContinue)
+    foreach ($conn in $Active) {
+        $info = Get-PrinterConnectionInfo -Name $conn.PSChildName
+        $keep = $false
+        if ($info -and $info.CanonicalKey) {
+            $keep = $AllowedGpoPrinterKeys.Contains($info.CanonicalKey)
+        }
+        if ($keep) {
+            Log "Keeping GPO-managed printer connection: $($conn.PSChildName)" "Debug"
+            continue
+        }
+        try {
+            Remove-Item -Path $conn.PSPath -Recurse -Force
+            Log "Removed non-GPO printer connection: $($conn.PSChildName)" "Info"
+        } catch {
+            Log "Failed to remove non-GPO connection: $($conn.PSChildName)" "Warning"
+        }
     }
 } else {
-    Log "No printer connections found" "Debug"
+    if (Test-Path $ConnectionsKey) {
+        try {
+            Remove-Item -Path $ConnectionsKey -Recurse -Force
+            Log "Removed all printer connections" "Info"
+        } catch {
+            Log "Failed to remove connections: $_" "Warning"
+        }
+    } else {
+        Log "No printer connections found" "Debug"
+    }
 }
+
+Remove-PolicyPushedPrinterConnections -UserRegistryRoot $HKCU -CompareGPO:$CompareGPO -AllowedGpoPrinterKeys $AllowedGpoPrinterKeys
+
 $DefaultKey = "$HKCU\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Windows"
 if (Test-Path $DefaultKey) {
     try {
@@ -259,6 +464,16 @@ if (Test-Path $DefaultKey) {
 $Printers = Get-WmiObject -Query "Select * from Win32_Printer"
 foreach ($printer in $Printers) {
     if ($BuiltinPrinters -notcontains $printer.Name) {
+        $printerInfo = Get-PrinterConnectionInfo -Name $printer.Name
+        $isGpoManagedPrinter = $false
+        if ($CompareGPO -and $printerInfo -and $printerInfo.CanonicalKey) {
+            $isGpoManagedPrinter = $AllowedGpoPrinterKeys.Contains($printerInfo.CanonicalKey)
+        }
+
+        if ($CompareGPO -and $isGpoManagedPrinter) {
+            Log "Keeping GPO-managed printer: $($printer.Name)" "Debug"
+            continue
+        }
         try {
             $deleteResult = $printer.Delete()
             $deleteReturnValue = Get-WmiMethodReturnValue -Result $deleteResult

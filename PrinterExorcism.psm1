@@ -20,18 +20,20 @@ function Invoke-PrinterExorcism {
     [CmdletBinding()]
     param(
         [switch]$FullCleanup,
+        [switch]$CompareGPO,
         [string]$TargetUser,
         [ValidateSet("Info", "Warning", "Critical", "Debug")]
         [string]$Verbosity = "Critical"
     )
 
-    if (-not ($FullCleanup -or $TargetUser)) {
+    if (-not ($FullCleanup -or $CompareGPO -or $TargetUser)) {
         Get-Help Invoke-PrinterExorcism -Examples
         return
     }
 
     $scriptPath = Join-Path $PSScriptRoot "Exorcist\Private\PrinterExorcist.ps1"
     $cleanupArgs = @('-Verbosity', $Verbosity)
+    if ($CompareGPO) { $cleanupArgs += '-CompareGPO' }
     if ($TargetUser) { $cleanupArgs += @('-TargetUser', $TargetUser) }
     & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $scriptPath @cleanupArgs
 }
