@@ -85,5 +85,7 @@ no cleanup options, it defaults to full automated removal.
 
 ## License and credits
 
-Licensed under the [GNU General Public License, version 3](LICENSE).
+Licensed under the [GNU General Public License, version 3][license].
 See [upstream attribution](NOTICE.md) for project lineage and credits.
+
+[license]: https://github.com/iop098321qwe/printer-exorcism/blob/main/LICENSE

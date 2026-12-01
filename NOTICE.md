@@ -11,4 +11,6 @@ incremental commits, project metadata and documentation were updated, and
 the installer now downloads from this edition's repository.
 
 This edition is distributed under the GNU General Public License, version 3.
-See [LICENSE](LICENSE) for the full license text.
+See the [full license text][license].
+
+[license]: https://github.com/iop098321qwe/printer-exorcism/blob/main/LICENSE
