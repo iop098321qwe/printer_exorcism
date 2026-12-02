@@ -56,9 +56,11 @@ release tooling in this repository.
 - `PrinterExorcism.psm1`: public discovery and cleanup entry points.
 - `README.md`: project overview, license, and upstream credit.
 - `commitlint.config.cjs`: Conventional Commit rules.
-- `docs/commands.md`: discovery and cleanup commands.
+- `docs/commands.md`: exported commands, flags, defaults, and limitations.
 - `docs/index.md`: documentation home page.
 - `docs/install.md`: installation channels and scopes.
+- `docs/troubleshooting.md`: cleanup results and common failures.
+- `docs/workflows.md`: guided cleanup scenarios.
 - `package-lock.json`: locked development packages.
 - `package.json`: Node.js development tools and release command.
 - `requirements-docs.txt`: pinned Zensical package.

@@ -9,6 +9,8 @@ nav = [
   { "Home" = "index.md" },
   { "Install" = "install.md" },
   { "Commands" = "commands.md" },
+  { "Workflows" = "workflows.md" },
+  { "Troubleshooting" = "troubleshooting.md" },
 ]
 
 [project.theme]
