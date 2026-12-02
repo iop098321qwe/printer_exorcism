@@ -28,4 +28,9 @@ module.exports = {
   packageFiles: [manifest],
   bumpFiles: [manifest, 'package.json', 'package-lock.json'],
   releaseCommitMessageFormat: 'chore(release): publish {{currentTag}}',
+  types: [
+    { type: 'feat', section: 'Features' },
+    { type: 'fix', section: 'Bug Fixes' },
+    { type: 'docs', section: 'Documentation', effect: 'changelog' },
+  ],
 };
