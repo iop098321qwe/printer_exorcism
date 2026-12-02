@@ -55,6 +55,11 @@ removal. In the ghost-device pass, full cleanup takes precedence when both
 are set. `-CompareGPO` is not a guarantee that every removal step preserves
 every managed printer.
 
+For a broader reset and a predictable log location, use
+`Invoke-PrinterExorcism -FullCleanup -Automated`. See the
+[full cleanup workflow](workflows.md#full-cleanup-for-the-current-user)
+for when to use it and how to verify the result.
+
 The first pass clears user-level printer registry entries, removes matching
 WMI printer objects, and can clear an invalid default printer setting. An
 elevated pass can also remove machine-level connections and ghost devices,
