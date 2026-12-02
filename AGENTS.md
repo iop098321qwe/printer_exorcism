@@ -113,8 +113,8 @@ release tooling in this repository.
   what readers can now do or understand; avoid subjects like "update docs".
 - Review each subject without its body or PR description before committing.
   Keep the essential outcome in the subject; use the body for context.
-- Keep the default changelog header. Show Features, Bug Fixes, and
-  Documentation in generated release notes. Other types may be filtered
+- Keep the default changelog header. Show Features, Bug Fixes, Performance
+  Improvements, and Documentation in release notes. Other types may be filtered
   out; do not mislabel commits to make them appear. Documentation entries
   do not determine the version bump.
 
