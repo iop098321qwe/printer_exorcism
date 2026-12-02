@@ -8,8 +8,8 @@ repo_name = "iop098321qwe/printer_exorcism"
 nav = [
   { "Home" = "index.md" },
   { "Install" = "install.md" },
-  { "Workflows" = "workflows.md" },
   { "Commands" = "commands.md" },
+  { "Workflows" = "workflows.md" },
   { "Troubleshooting" = "troubleshooting.md" },
 ]
 

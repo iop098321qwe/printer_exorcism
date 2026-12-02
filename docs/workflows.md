@@ -4,6 +4,45 @@ Start in Windows PowerShell 5.1 with the [stable release installed](install.md).
 Discovery does not remove printers. All cleanup modes can remove mappings and
 are not dry runs.
 
+## Choose a workflow
+
+- [Full cleanup for the current user](#full-cleanup-for-the-current-user):
+  start over before reconnecting printers or handing off a workstation.
+- [After a print-server migration](#after-a-print-server-migration):
+  remove stale mappings while applying Group Policy filtering.
+- [Reset mappings for a specific profile](#reset-mappings-for-a-specific-windows-profile):
+  select another user's registry profile from an administrator session.
+
+## Full cleanup for the current user
+
+Use this when you intend to rebuild the current user's printer setup, such
+as after repeated duplicate mappings or before a workstation handoff.
+Choose `-FullCleanup` for broader removal and `-Automated` when you want
+the log and JSON status in a predictable folder for a script or support
+ticket.
+
+1. In the affected user's session, run `Show-PrinterDiscovery` and note the
+   printer queues you need to reconnect and the current default printer.
+2. Run full cleanup:
+
+   ```powershell
+   Invoke-PrinterExorcism -FullCleanup -Automated
+   ```
+
+   For an interactive reset with logs on the Desktop or in Documents,
+   omit `-Automated`. With or without that flag, Windows may prompt for
+   elevation. An elevated pass can affect machine-level connections and
+   restart the Print Spooler.
+3. Check `PrinterCleanup.status.json` and `PrinterCleanup.log` in
+   `%LOCALAPPDATA%\PrinterExorcist` for an automated run. For a management
+   script or scheduled task, this path is under the account running the
+   task. Review failures before reconnecting the required printers, then
+   run `Show-PrinterDiscovery` again to verify the result.
+
+Use the migration workflow instead if Group Policy filtering is important.
+`-Automated` chooses the output location; it does not make cleanup
+unattended or bypass UAC.
+
 ## After a print-server migration
 
 Use this workflow when an older server's mappings linger and the workstation
@@ -33,6 +72,16 @@ uses Group Policy to deploy replacements.
    failed, inspect the [cleanup log](troubleshooting.md) before trying a
    broader cleanup.
 
+For the same policy-aware approach against a named profile, with results
+in the automation folder, run this from an elevated session:
+
+```powershell
+Invoke-PrinterExorcism -TargetUser 'jsmith' -CompareGPO -Automated
+```
+
+Use the profile name on that machine. This targets the profile's registry
+but does not confine all removal to that profile.
+
 ## Reset mappings for a specific Windows profile
 
 Use this workflow when you intend to remove that user's mappings and
@@ -56,6 +105,4 @@ outside the selected profile.
    set the default printer if needed, and run `Show-PrinterDiscovery` in
    their session to confirm.
 
-For a scripted run, add `-Automated` to send results to
-`%LOCALAPPDATA%\PrinterExorcist` for the account running cleanup. Windows may
-still prompt for elevation. See the [flag reference](commands.md).
+See the [flag reference](commands.md) for other combinations and defaults.

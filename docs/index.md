@@ -12,8 +12,8 @@ stale connections, duplicate mappings, and ghost printer devices.
 ## Find what you need
 
 - [Install](install.md): choose a release channel or installation scope.
-- [Workflows](workflows.md): clean up after a print-server migration or reset
-  printer mappings for a specific profile.
 - [Command reference](commands.md): see what each command and flag does.
+- [Workflows](workflows.md): clean up after a print-server migration, reset
+  a specific profile, or run a full cleanup with script-friendly logs.
 - [Troubleshooting](troubleshooting.md): find logs, read cleanup results, and
   diagnose failed runs.
