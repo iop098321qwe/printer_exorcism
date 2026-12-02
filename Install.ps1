@@ -153,7 +153,11 @@ function Install-PrinterExorcismModule {
 
 $channelName = $Channel.ToLowerInvariant()
 if ($channelName -eq 'stable') {
-    $release = Invoke-RestMethod -Uri "https://api.github.com/repos/$repository/releases/latest" -UseBasicParsing
+    try {
+        $release = Invoke-RestMethod -Uri "https://api.github.com/repos/$repository/releases/latest" -UseBasicParsing
+    } catch {
+        throw "Could not look up the latest stable PrinterExorcism release. Retry the installation or explicitly select -Channel main or -Channel develop. GitHub reported: $($_.Exception.Message)"
+    }
     if (-not $release.tag_name -or $release.draft -or $release.prerelease) {
         throw 'No published stable PrinterExorcism release was found.'
     }
