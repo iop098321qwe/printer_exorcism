@@ -106,10 +106,17 @@ release tooling in this repository.
 - Push the release commit and tag. Use the generated changelog through the
   latest release section as the GitHub notes, as `verg` does. Do not edit
   `CHANGELOG.md` manually.
-- Use standalone Conventional Commit headers that describe the user-visible
-  result. Commit bodies and PR descriptions supply supplemental context.
+- Use Conventional Commits for every authored commit, including `docs:`
+  commits. Choose the type based on the actual change.
+- Write each subject as a standalone changelog and release-note entry.
+  Name the concrete outcome readers can use or verify. For docs, state
+  what readers can now do or understand; avoid subjects like "update docs".
+- Review each subject without its body or PR description before committing.
+  Keep the essential outcome in the subject; use the body for context.
 - Keep the default changelog header. Show Features, Bug Fixes, and
-  Documentation; docs commits do not determine the version bump.
+  Documentation in generated release notes. Other types may be filtered
+  out; do not mislabel commits to make them appear. Documentation entries
+  do not determine the version bump.
 
 ## Conventions
 
