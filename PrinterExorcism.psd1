@@ -5,7 +5,7 @@
     ModuleVersion = '0.0.1'
     CompatiblePSEditions = @('Desktop', 'Core')
 
-    GUID = '07b30514-7143-4fbf-b54e-48f32b9bb96b'
+    GUID = '2506b43c-0680-45e6-9540-33d1cec46142'
 
     Author = 'Dallas Elliott'
 
