@@ -108,7 +108,8 @@ release tooling in this repository.
   `CHANGELOG.md` manually.
 - Use standalone Conventional Commit headers that describe the user-visible
   result. Commit bodies and PR descriptions supply supplemental context.
-- Keep the default `commit-and-tag-version` changelog header and sections.
+- Keep the default changelog header. Show Features, Bug Fixes, and
+  Documentation; docs commits do not determine the version bump.
 
 ## Conventions
 
