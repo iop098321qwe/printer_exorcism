@@ -35,7 +35,7 @@ supports `-TargetUser` separately; it is not a way to preview another profile.
 ## Cleanup
 
 ```powershell
-Invoke-PrinterExorcism -CompareGPO -Verbosity Info
+Invoke-PrinterExorcism -FullCleanup -Automated
 ```
 
 `Invoke-PrinterExorcism` displays usage if called without cleanup options.
@@ -55,8 +55,8 @@ removal. In the ghost-device pass, full cleanup takes precedence when both
 are set. `-CompareGPO` is not a guarantee that every removal step preserves
 every managed printer.
 
-For a broader reset and a predictable log location, use
-`Invoke-PrinterExorcism -FullCleanup -Automated`. See the
+The example above runs a broader reset and writes results to a predictable
+log location. See the
 [full cleanup workflow](workflows.md#full-cleanup-for-the-current-user)
 for when to use it and how to verify the result.
 
