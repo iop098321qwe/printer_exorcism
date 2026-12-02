@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.0.2](https://github.com/iop098321qwe/printer_exorcism/compare/v0.0.1...v0.0.2) (2026-12-02)
+
+### Bug Fixes
+
+* **installer:** explain when stable release lookup fails ([dbec754](https://github.com/iop098321qwe/printer_exorcism/commit/dbec754c60bfca7912a43b73cb8036983b17c1cd))
+
 ## 0.0.1 (2026-12-01)
 
 ### Features
