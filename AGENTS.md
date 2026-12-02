@@ -19,7 +19,7 @@ release tooling in this repository.
 
 ## Quick Start
 
-- Read `README.md` for Windows requirements and install scopes.
+- Read `docs/install.md` for Windows requirements and install scopes.
 - Import the checkout with `Import-Module ./PrinterExorcism.psd1`.
 - On Windows, use `Show-PrinterDiscovery` to inspect the current user.
 
@@ -34,7 +34,7 @@ release tooling in this repository.
 
 - Root PowerShell files define the module and installer.
 - `Exorcist/` contains shared logging and private Windows printer scripts.
-- `docs/` contains Zensical pages and links to repository documents.
+- `docs/` contains the Zensical user guide.
 - `.github/workflows/` contains GitHub Actions workflows.
 - `.husky/` contains the commit-message hook.
 
@@ -54,10 +54,11 @@ release tooling in this repository.
 - `LICENSE`: GNU General Public License, version 3.
 - `PrinterExorcism.psd1`: PowerShell module metadata and public exports.
 - `PrinterExorcism.psm1`: public discovery and cleanup entry points.
-- `README.md`: installation and command guide.
+- `README.md`: project overview, license, and upstream credit.
 - `commitlint.config.cjs`: Conventional Commit rules.
-- `docs/commands.md`: link to `README.md` for the site.
+- `docs/commands.md`: discovery and cleanup commands.
 - `docs/index.md`: documentation home page.
+- `docs/install.md`: installation channels and scopes.
 - `package-lock.json`: locked development packages.
 - `package.json`: Node.js development tools and release command.
 - `requirements-docs.txt`: pinned Zensical package.
@@ -65,7 +66,8 @@ release tooling in this repository.
 
 ## Architecture
 
-- The installer unpacks the `main` archive and imports the copied manifest.
+- The installer defaults to the latest stable release archive. The `main`
+  and `develop` channels use branch archives.
 - Public discovery commands delegate to `Discover-Printers.ps1`.
 - Cleanup starts a worker and reads its JSON status to decide whether to
   retry under elevation. Logs and status are stored separately.
@@ -90,7 +92,8 @@ release tooling in this repository.
 
 - `npx commitlint --from <base> --to HEAD` checks a commit range.
 - Keep indentation and function naming consistent with surrounding
-  PowerShell code. Preserve the installer's UTF-8 BOM for PowerShell 5.1.
+  PowerShell code. Keep the installer source ASCII for `irm | iex` and
+  Windows PowerShell 5.1.
 
 ## CI and Release
 
@@ -132,7 +135,7 @@ release tooling in this repository.
 - If cleanup reports errors, inspect `PrinterCleanup.log`, the JSON status,
   and the phase-one stdout and stderr logs.
 - The upstream discovery wrapper does not reliably forward `-TargetUser`
-  or `-JSON`. See the README for the verified invocation.
+  or `-JSON`. See `docs/commands.md` for the verified invocation.
 
 ## Refining Existing AGENTS.md
 
