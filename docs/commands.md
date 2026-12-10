@@ -8,7 +8,7 @@ your session, run `Import-Module PrinterExorcism` first.
 | `Show-PrinterDiscovery` | List printers without removing them. |
 | `Invoke-PrinterDiscovery` | Run the same inventory through a second entry point. |
 | `Invoke-PrinterExorcism` | Clean up printer mappings using the options you choose. |
-| `Make-PrintersSuffer` | Run the same cleanup with narrated console output. |
+| `Make-PrintersSuffer` | Run printer cleanup; defaults to full automated cleanup. |
 | `Start-SystemWidePrinterCleanup` | Run full cleanup across Windows profiles and then at machine level. |
 | `Start-PrinterExorcismSession` | Call the cleanup coordinator directly for advanced use. |
 
