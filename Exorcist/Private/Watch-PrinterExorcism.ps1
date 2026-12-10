@@ -49,12 +49,12 @@ function Start-PrinterExorcismSession {
     }
     $PrinterVerbosity = $ConsoleLevel.ToString()
 
-    function Log {
+    function Write-PrinterLog {
         param (
             [string]$Message,
             [LogVerbosity]$Level = [LogVerbosity]::Info
         )
-        Log-PrinterEvent -msg $Message -Level $Level.ToString() -LogPath $LogPath -Verbosity $ConsoleLevel
+        Write-PrinterEvent -msg $Message -Level $Level.ToString() -LogPath $LogPath -Verbosity $ConsoleLevel
     }
 
     function Format-StatusItems {
@@ -69,7 +69,7 @@ function Start-PrinterExorcismSession {
         return "(none)"
     }
 
-    function Output-PhaseSummary($phase, $status) {
+    function Show-PrinterCleanupPhaseSummary($phase, $status) {
         $cleanedPrinters = Format-StatusItems $status.cleaned_printers
         $failedPrinters = Format-StatusItems $status.failed_printers
         $cleanedGhosts = Format-StatusItems $status.cleaned_ghosts
@@ -94,17 +94,17 @@ function Start-PrinterExorcismSession {
         }
         Write-Host ""
 
-        Log "Phase $phase cleanup summary for user: $($status.user)" Info
-        Log "Printers cleaned:   $cleanedPrinters" Info
-        Log "Printers failed:    $failedPrinters" $printerFailureLevel
-        Log "Ghosts cleaned:     $cleanedGhosts" Info
-        Log "Ghosts failed:      $failedGhosts" $ghostFailureLevel
+        Write-PrinterLog "Phase $phase cleanup summary for user: $($status.user)" Info
+        Write-PrinterLog "Printers cleaned:   $cleanedPrinters" Info
+        Write-PrinterLog "Printers failed:    $failedPrinters" $printerFailureLevel
+        Write-PrinterLog "Ghosts cleaned:     $cleanedGhosts" Info
+        Write-PrinterLog "Ghosts failed:      $failedGhosts" $ghostFailureLevel
         if ($ghostCleanupPending) {
-            Log "Ghost cleanup pending admin phase: yes" Info
+            Write-PrinterLog "Ghost cleanup pending admin phase: yes" Info
         }
     }
 
-    function Invoke-PrinterDiscovery {
+    function Invoke-PrinterDiscoveryScript {
         param (
             [string]$TargetUser,
             [switch]$JSON
@@ -144,11 +144,11 @@ function Start-PrinterExorcismSession {
     $PrinterScript = Join-Path $PSScriptRoot 'PrinterExorcist.ps1'
 
     if (-not (Test-Path $PrinterScript)) {
-        Log "Cannot locate PrinterExorcist.ps1 at $PrinterScript" Critical
+        Write-PrinterLog "Cannot locate PrinterExorcist.ps1 at $PrinterScript" Critical
         return 99
     }
 
-    function Build-ArgList {
+    function New-PrinterCleanupArgumentList {
         $args = @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "`"$PrinterScript`"")
         $args += "-NoSelfElevation"
         $args += @("-StatusPath", "`"$StatusPath`"")
@@ -164,7 +164,7 @@ function Start-PrinterExorcismSession {
         return $args
     }
 
-    function Wait-ForStatusFile {
+    function Wait-PrinterCleanupStatusFile {
         $maxWait = 90
         $elapsed = 0
         while (-not (Test-Path $StatusPath) -and $elapsed -lt $maxWait) {
@@ -174,16 +174,16 @@ function Start-PrinterExorcismSession {
         return (Test-Path $StatusPath)
     }
 
-    function Read-Status {
+    function Read-PrinterCleanupStatus {
         try {
             return Get-Content -Raw -Path $StatusPath | ConvertFrom-Json
         } catch {
-            Log "Failed to parse status file: $_" Critical
+            Write-PrinterLog "Failed to parse status file: $_" Critical
             return $null
         }
     }
 
-    function Validate-StatusSchema {
+    function Test-PrinterCleanupStatusSchema {
         param ([psobject]$Status)
 
         $expectedFields = @{
@@ -199,7 +199,7 @@ function Start-PrinterExorcismSession {
 
         foreach ($field in $expectedFields.Keys) {
             if (-not ($Status.PSObject.Properties.Name -contains $field)) {
-                Log "Missing required field in status file: $field" Critical
+                Write-PrinterLog "Missing required field in status file: $field" Critical
                 return $false
             }
 
@@ -207,7 +207,7 @@ function Start-PrinterExorcismSession {
             $expectedType = $expectedFields[$field]
 
             if ($actualType -ne $expectedType) {
-                Log "Field '$field' has invalid type. Expected: $expectedType, Got: $actualType" Critical
+                Write-PrinterLog "Field '$field' has invalid type. Expected: $expectedType, Got: $actualType" Critical
                 return $false
             }
         }
@@ -215,17 +215,17 @@ function Start-PrinterExorcismSession {
         return $true
     }
 
-    Log "Watcher initiated with user-mode run of PrinterExorcist.ps1..." Info
+    Write-PrinterLog "Watcher initiated with user-mode run of PrinterExorcist.ps1..." Info
 
     if ($JSON) {
-        return Invoke-PrinterDiscovery -TargetUser:$TargetUser -JSON:$JSON
+        return Invoke-PrinterDiscoveryScript -TargetUser:$TargetUser -JSON:$JSON
     }
 
     Write-Host "Starting printer cleanup..." -ForegroundColor Yellow
 
     if (Test-Path $StatusPath) {
         Remove-Item $StatusPath -Force
-        Log "Removed old status file." Debug
+        Write-PrinterLog "Removed old status file." Debug
     }
     if (Test-Path $Phase1StdOutPath) {
         Remove-Item $Phase1StdOutPath -Force
@@ -234,8 +234,8 @@ function Start-PrinterExorcismSession {
         Remove-Item $Phase1StdErrPath -Force
     }
 
-    $argList = Build-ArgList
-    Log "Launching Phase 1 with args: $($argList -join ' ')" Debug
+    $argList = New-PrinterCleanupArgumentList
+    Write-PrinterLog "Launching Phase 1 with args: $($argList -join ' ')" Debug
 
     Write-Host "Starting Phase 1 (user mode)..." -ForegroundColor Cyan
     $phase1Process = Start-Process powershell.exe `
@@ -272,40 +272,40 @@ function Start-PrinterExorcismSession {
     }
 
     if (-not (Test-Path $StatusPath) -and $phase1Process.ExitCode -ne 0) {
-        Log "Phase 1 exited before writing a status file. Exit code: $($phase1Process.ExitCode)" Critical
+        Write-PrinterLog "Phase 1 exited before writing a status file. Exit code: $($phase1Process.ExitCode)" Critical
         Show-Phase1Diagnostics
         Write-Host "Phase 1 failed before writing a status file. Exit code: $($phase1Process.ExitCode)" -ForegroundColor Red
         return 1
     }
 
-    if (-not (Wait-ForStatusFile)) {
-        Log "Phase 1 failed or timed out waiting for status file. Exit code: $($phase1Process.ExitCode)" Critical
+    if (-not (Wait-PrinterCleanupStatusFile)) {
+        Write-PrinterLog "Phase 1 failed or timed out waiting for status file. Exit code: $($phase1Process.ExitCode)" Critical
         Write-Host "Phase 1 timeout. No status received." -ForegroundColor Red
         return 1
     }
 
-    $status = Read-Status
+    $status = Read-PrinterCleanupStatus
     if (-not $status) { return 2 }
 
-    if (-not (Validate-StatusSchema $status)) {
+    if (-not (Test-PrinterCleanupStatusSchema $status)) {
         Write-Host "Invalid structure in status JSON. Aborting." -ForegroundColor Red
         return 3
     }
 
-    Log "Phase $($status.phase) finished for $($status.user)" Info
-    Output-PhaseSummary 1 $status
+    Write-PrinterLog "Phase $($status.phase) finished for $($status.user)" Info
+    Show-PrinterCleanupPhaseSummary 1 $status
 
     $needsRetry = $status.failed_printers.Count -gt 0 -or $status.failed_ghosts.Count -gt 0
 
     if ($needsRetry -and $status.phase -eq 1) {
         if (Test-Path $StatusPath) {
             Remove-Item $StatusPath -Force
-            Log "Cleared status file for Phase 2..." Debug
+            Write-PrinterLog "Cleared status file for Phase 2..." Debug
         }
 
         if (-not $TargetUser) {
             $TargetUser = $env:USERNAME
-            Log "No -TargetUser provided; defaulting to current user: $TargetUser" Warning
+            Write-PrinterLog "No -TargetUser provided; defaulting to current user: $TargetUser" Warning
         }
 
         $innerArgsList = @(
@@ -326,13 +326,13 @@ function Start-PrinterExorcismSession {
         if ($CompareGPO)  { $innerArgsList += '-CompareGPO'  }
         $innerArgsList += '-TargetUser', "`"$TargetUser`""
 
-        Log "Phase 2 required - launching elevated (targeting user: $TargetUser)..." Info
+        Write-PrinterLog "Phase 2 required - launching elevated (targeting user: $TargetUser)..." Info
         $phase2ArgList = @(
             '-NoProfile',
             '-ExecutionPolicy', 'Bypass',
             '-File', "`"$PrinterScript`""
         ) + $innerArgsList
-        Log "Command: powershell.exe $($phase2ArgList -join ' ')" Debug
+        Write-PrinterLog "Command: powershell.exe $($phase2ArgList -join ' ')" Debug
 
         Write-Host "Phase 2 required - launching elevated (targeting user: $TargetUser)..." -ForegroundColor Yellow
         $phase2Process = Start-Process -FilePath 'powershell.exe' `
@@ -341,7 +341,7 @@ function Start-PrinterExorcismSession {
             -PassThru -Wait
 
         if (-not (Test-Path $StatusPath) -and $phase2Process.ExitCode -ne 0) {
-            Log "Phase 2 exited before writing a status file. Exit code: $($phase2Process.ExitCode)" Critical
+            Write-PrinterLog "Phase 2 exited before writing a status file. Exit code: $($phase2Process.ExitCode)" Critical
             Write-Host "Phase 2 failed before writing a status file. Exit code: $($phase2Process.ExitCode)" -ForegroundColor Red
             if (Test-Path $LogPath) {
                 Write-Host "Phase 2 log tail:" -ForegroundColor Yellow
@@ -352,8 +352,8 @@ function Start-PrinterExorcismSession {
             return 3
         }
 
-        if (-not (Wait-ForStatusFile)) {
-            Log "Phase 2 timeout - status file never updated. Exit code: $($phase2Process.ExitCode)" Critical
+        if (-not (Wait-PrinterCleanupStatusFile)) {
+            Write-PrinterLog "Phase 2 timeout - status file never updated. Exit code: $($phase2Process.ExitCode)" Critical
             Write-Host "Phase 2 timeout - no updated status received." -ForegroundColor Red
             if (Test-Path $LogPath) {
                 Write-Host "Phase 2 log tail:" -ForegroundColor Yellow
@@ -364,16 +364,16 @@ function Start-PrinterExorcismSession {
             return 3
         }
 
-        $status = Read-Status
+        $status = Read-PrinterCleanupStatus
         if (-not $status) { return 4 }
-        Output-PhaseSummary 2 $status
+        Show-PrinterCleanupPhaseSummary 2 $status
     } elseif (-not $needsRetry) {
-        Log "No elevation needed. Cleanup complete after Phase 1!" Info
+        Write-PrinterLog "No elevation needed. Cleanup complete after Phase 1!" Info
         Write-Host "No elevation needed. Cleanup complete after Phase 1!" -ForegroundColor Green
     }
 
     $completionMessage = "Printer cleanup finished. Log: $LogPath"
-    Log $completionMessage Info
+    Write-PrinterLog $completionMessage Info
     Write-Host $completionMessage -ForegroundColor Cyan
     return 0
 }
