@@ -221,7 +221,7 @@ function Start-PrinterExorcismSession {
         return Invoke-PrinterDiscovery -TargetUser:$TargetUser -JSON:$JSON
     }
 
-    Write-Host "Initiating printer exorcism sweep..." -ForegroundColor Yellow
+    Write-Host "Starting printer cleanup..." -ForegroundColor Yellow
 
     if (Test-Path $StatusPath) {
         Remove-Item $StatusPath -Force
@@ -372,7 +372,8 @@ function Start-PrinterExorcismSession {
         Write-Host "No elevation needed. Cleanup complete after Phase 1!" -ForegroundColor Green
     }
 
-    Log "Printer exorcism complete. Final log available at: $LogPath" Info
-    Write-Host "Printer exorcism complete. Final log available at: $LogPath" -ForegroundColor Cyan
+    $completionMessage = "Printer cleanup finished. Log: $LogPath"
+    Log $completionMessage Info
+    Write-Host $completionMessage -ForegroundColor Cyan
     return 0
 }

@@ -89,7 +89,7 @@ Export-ModuleMember -Function Invoke-PrinterExorcism
 function Make-PrintersSuffer {
     <#
     .SYNOPSIS
-        Runs printer cleanup with step-by-step console messages.
+        Runs printer cleanup with full automated cleanup as the default.
 
     .DESCRIPTION
         Wraps Invoke-PrinterExorcism. With no cleanup options, it runs full
@@ -132,19 +132,13 @@ function Make-PrintersSuffer {
 
         $FullCleanup = $true
         $Automated   = $true
-        Write-Host "No flags? Defaulting to FULL AUTO-EXORCISM MODE." -ForegroundColor Red
+        Write-Host "No cleanup options specified. Running full automated cleanup." `
+            -ForegroundColor Red
         Start-Sleep -Milliseconds 600
     }
 
-    Write-Host "`nBrewing holy water..."
-    Start-Sleep -Milliseconds 500
-    Write-Host "Reading the sacred Driver Uninstallation Scrolls..."
-    Start-Sleep -Milliseconds 500
-    Write-Host "Sharpening registry-cleaving axe..."
-    Start-Sleep -Milliseconds 700
-    Write-Host "Mounting the blessed USB of banishment..."
-    Start-Sleep -Milliseconds 700
-    Write-Host "`nInitiating exorcism protocol...`n" -ForegroundColor Yellow
+    Write-Host "Preparing printer cleanup..." -ForegroundColor Yellow
+    Start-Sleep -Milliseconds 2400
 
     $invokeParams = @{
         Verbosity = $Verbosity
