@@ -182,7 +182,7 @@ try {
         $label = @()
         if ($printer.is_default) { $label += "Default" }
         if ($printer.gpo_linked) { $label += "GPO" }
-        if ($printer.ghost_candidate) { $label += "GhostCandidate" }
+        if ($printer.ghost_candidate) { $label += "Ghost printer candidate" }
 
         Write-Host "   - $($p.Name) [$($label -join ', ')]"
         $Discovery.printers += $printer
@@ -213,7 +213,9 @@ try {
             $label = @()
             if ($printer.is_default) { $label += "Default" }
             if ($printer.gpo_linked) { $label += "GPO" }
-            if ($printer.ghost_candidate) { $label += "GhostCandidate" }
+            if ($printer.ghost_candidate) {
+                $label += "Ghost printer candidate"
+            }
 
             Write-Host "   - $($gp.Name) [$($label -join ', ')]"
             $Discovery.printers += $printer
