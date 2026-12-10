@@ -26,11 +26,11 @@ function Invoke-PrinterExorcism {
         Requests full cleanup, including additional printer removal.
 
     .PARAMETER CompareGPO
-        Compares connections against Group Policy so managed mappings can
-        be preserved. Use this without FullCleanup for policy-aware removal.
+        Applies Group Policy filtering where supported. Can remove printers.
+        Use without -FullCleanup for policy-aware removal.
 
     .PARAMETER Automated
-        Stores cleanup logs and status under LOCALAPPDATA.
+        Stores cleanup logs and status under LOCALAPPDATA. Does not bypass UAC.
 
     .PARAMETER TargetUser
         Selects the Windows profile whose registry is cleaned.
@@ -41,7 +41,7 @@ function Invoke-PrinterExorcism {
     .EXAMPLE
         Invoke-PrinterExorcism -FullCleanup -Automated -Verbosity Debug
 
-        Performs a full cleanup for the current user without prompts, logging at maximum verbosity.
+        Runs full cleanup for the current user and writes debug logs.
     #>
     [CmdletBinding()]
     param(
@@ -58,9 +58,10 @@ function Invoke-PrinterExorcism {
         Write-Host "----------------------------------------"
         Write-Host "Available Flags:"
         Write-Host "  -FullCleanup    : Perform full cleanup on current or target user"
-        Write-Host "  -CompareGPO     : Show printers not defined by GPO policy"
-        Write-Host "  -Automated      : Perform actions without prompting"
-        Write-Host "  -TargetUser     : Offline user hive to operate against"
+        Write-Host "  -CompareGPO     : Filter by policy; can remove printers"
+        Write-Host "  -Automated      : Use LOCALAPPDATA for logs and status"
+        Write-Host "                    UAC may still prompt for elevation"
+        Write-Host "  -TargetUser     : Select the Windows profile to clean"
         Write-Host "  -Verbosity      : Set log verbosity (Info, Warning, Critical, Debug)"
         Write-Host ""
         Write-Host "Examples:"
@@ -92,17 +93,19 @@ function Start-PrinterCleanup {
         Runs printer cleanup with full automated cleanup as the default.
 
     .DESCRIPTION
-        Wraps Invoke-PrinterExorcism. With no cleanup options, it runs full
-        cleanup in automated mode.
+        Runs full automated cleanup if you omit -FullCleanup, -CompareGPO,
+        -Automated, and -TargetUser. Supplying only -Verbosity still runs
+        full automated cleanup.
 
     .PARAMETER FullCleanup
         Requests full printer cleanup.
 
     .PARAMETER CompareGPO
-        Compares printer connections against Group Policy.
+        Applies Group Policy filtering where supported. Can remove printers.
+        Use without -FullCleanup for policy-aware removal.
 
     .PARAMETER Automated
-        Stores cleanup logs and status under LOCALAPPDATA.
+        Stores cleanup logs and status under LOCALAPPDATA. Does not bypass UAC.
 
     .PARAMETER TargetUser
         The username whose hive should be loaded and cleaned. If omitted, defaults to current user.
