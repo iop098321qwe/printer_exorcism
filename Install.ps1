@@ -212,7 +212,7 @@ Start-Sleep -Seconds 2
 Write-Host
 
 Write-Host "Importing PrinterExorcism..." -ForegroundColor Cyan
-Import-Module $installResult.Manifest -DisableNameChecking -Force
+Import-Module $installResult.Manifest -Force
 
 Write-Host
 $installedMessage = "$successMark Installed PrinterExorcism at:"
