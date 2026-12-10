@@ -1,4 +1,4 @@
-function Log-PrinterEvent {
+function Write-PrinterEvent {
     param (
         [string]$msg,
         [string]$Level = "Info",  # Info, Warning, Critical, Debug

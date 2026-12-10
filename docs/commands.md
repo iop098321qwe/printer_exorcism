@@ -8,7 +8,7 @@ your session, run `Import-Module PrinterExorcism` first.
 | `Show-PrinterDiscovery` | List printers without removing them. |
 | `Invoke-PrinterDiscovery` | Run the same inventory through a second entry point. |
 | `Invoke-PrinterExorcism` | Clean up printer mappings using the options you choose. |
-| `Make-PrintersSuffer` | Run the same cleanup with narrated console output. |
+| `Start-PrinterCleanup` | Run printer cleanup; defaults to full automated cleanup. |
 | `Start-SystemWidePrinterCleanup` | Run full cleanup across Windows profiles and then at machine level. |
 | `Start-PrinterExorcismSession` | Call the cleanup coordinator directly for advanced use. |
 
@@ -67,7 +67,7 @@ then restart the Print Spooler. Plan for a brief printing interruption on
 shared machines. The main removal passes skip known built-in printers such
 as Microsoft Print to PDF and XPS Document Writer.
 
-`Make-PrintersSuffer` accepts the same options. If you omit `-FullCleanup`,
+`Start-PrinterCleanup` accepts the same options. If you omit `-FullCleanup`,
 `-CompareGPO`, `-TargetUser`, and `-Automated`, it runs full automated cleanup,
 even if you pass only `-Verbosity`.
 

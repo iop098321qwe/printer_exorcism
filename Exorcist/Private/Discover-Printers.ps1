@@ -16,12 +16,12 @@ param (
 $LogPath = Join-Path $env:TEMP "PrinterDiscovery.log"
 $ConsoleLevel = [LogVerbosity]::Info
 
-function Log {
+function Write-PrinterLog {
     param (
         [string]$Message,
         [LogVerbosity]$Level = [LogVerbosity]::Info
     )
-    Log-PrinterEvent -msg $Message -Level $Level.ToString() -LogPath $LogPath -Verbosity $ConsoleLevel
+    Write-PrinterEvent -msg $Message -Level $Level.ToString() -LogPath $LogPath -Verbosity $ConsoleLevel
 }
 
 function Get-LoadedUserHiveRoot {
@@ -53,7 +53,7 @@ function Get-LoadedUserHiveRoot {
             }
         }
     } catch {
-        Log "Failed to resolve loaded hive for ${UserName}: $_" Debug
+        Write-PrinterLog "Failed to resolve loaded hive for ${UserName}: $_" Debug
     }
 
     return $null
@@ -68,15 +68,15 @@ if ($TargetUser -and $TargetUser -ne $CurrentUser) {
     # Reuse an existing mount so discovery unloads only its own hive.
     if ($LoadedHiveRoot) {
         $Root = $LoadedHiveRoot
-        Log "Using already-loaded hive for discovery: $TargetUser"
+        Write-PrinterLog "Using already-loaded hive for discovery: $TargetUser"
     } else {
         try {
             reg load $MountPoint $HivePath | Out-Null
             $Root = "Registry::HKU\TempHive_Discovery"
             $Mounted = $true
-            Log "Loaded hive for discovery: $TargetUser"
+            Write-PrinterLog "Loaded hive for discovery: $TargetUser"
         } catch {
-            Log "Failed to load user hive: $_" Critical
+            Write-PrinterLog "Failed to load user hive: $_" Critical
             return
         }
     }
@@ -160,7 +160,7 @@ try {
         Write-Host "`nDefault Printer: $defaultPrinter" -ForegroundColor Magenta
     }
 } catch {
-    Log "Could not read default printer: $_" Warning
+    Write-PrinterLog "Could not read default printer: $_" Warning
 }
 
 try {
@@ -182,13 +182,13 @@ try {
         $label = @()
         if ($printer.is_default) { $label += "Default" }
         if ($printer.gpo_linked) { $label += "GPO" }
-        if ($printer.ghost_candidate) { $label += "GhostCandidate" }
+        if ($printer.ghost_candidate) { $label += "Ghost printer candidate" }
 
         Write-Host "   - $($p.Name) [$($label -join ', ')]"
         $Discovery.printers += $printer
     }
 } catch {
-    Log "Failed to get printers from WMI: $_" Warning
+    Write-PrinterLog "Failed to get printers from WMI: $_" Warning
 }
 
 # Add printers that WMI did not already report.
@@ -213,14 +213,16 @@ try {
             $label = @()
             if ($printer.is_default) { $label += "Default" }
             if ($printer.gpo_linked) { $label += "GPO" }
-            if ($printer.ghost_candidate) { $label += "GhostCandidate" }
+            if ($printer.ghost_candidate) {
+                $label += "Ghost printer candidate"
+            }
 
             Write-Host "   - $($gp.Name) [$($label -join ', ')]"
             $Discovery.printers += $printer
         }
     }
 } catch {
-    Log "Get-Printer failed: $_" Warning
+    Write-PrinterLog "Get-Printer failed: $_" Warning
 }
 
 if ($JSON) {
