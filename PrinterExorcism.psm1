@@ -86,7 +86,7 @@ function Invoke-PrinterExorcism {
 
 Export-ModuleMember -Function Invoke-PrinterExorcism
 
-function Make-PrintersSuffer {
+function Start-PrinterCleanup {
     <#
     .SYNOPSIS
         Runs printer cleanup with full automated cleanup as the default.
@@ -111,7 +111,7 @@ function Make-PrintersSuffer {
         Sets the logging level for console and file output. Options are: Info, Warning, Critical, Debug.
 
     .EXAMPLE
-        Make-PrintersSuffer -FullCleanup -Automated -Verbosity Debug
+        Start-PrinterCleanup -FullCleanup -Automated -Verbosity Debug
 
         Runs full cleanup for the current user with debug logging.
     #>
@@ -152,7 +152,7 @@ function Make-PrintersSuffer {
 
     Invoke-PrinterExorcism @invokeParams
 }
-Export-ModuleMember -Function Make-PrintersSuffer
+Export-ModuleMember -Function Start-PrinterCleanup
 
 function Show-PrinterDiscovery {
     <#
