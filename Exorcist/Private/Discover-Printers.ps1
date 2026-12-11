@@ -116,7 +116,11 @@ foreach ($sub in $paths) {
     $full = Join-Path $Root $sub
     if (Test-Path $full) {
         Write-Host "`n$sub" -ForegroundColor Yellow
-        $entries = Get-ChildItem -Path $full | ForEach-Object { $_.PSChildName }
+        $entries = Get-ChildItem -Path $full | ForEach-Object {
+            $_.PSChildName
+            # RegistryKey handles prevent a loaded hive from being unloaded.
+            $_.Close()
+        }
         $entries | ForEach-Object { Write-Host "   - $_" }
         $Discovery.registry_entries[$sub] = $entries
     }
