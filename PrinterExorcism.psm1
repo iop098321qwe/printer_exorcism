@@ -182,11 +182,7 @@ function Show-PrinterDiscovery {
     )
 
     $scriptPath = Join-Path $PSScriptRoot "Exorcist\Private\Discover-Printers.ps1"
-    $args = @()
-    if ($TargetUser) { $args += @("-TargetUser", $TargetUser) }
-    if ($JSON)       { $args += "-JSON" }
-
-    & $scriptPath @args
+    & $scriptPath -TargetUser $TargetUser -JSON:$JSON
 }
 Export-ModuleMember -Function Show-PrinterDiscovery
 

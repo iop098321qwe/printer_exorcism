@@ -40,6 +40,7 @@ release tooling in this repository.
 
 ## Tracked Files Overview
 
+- `.github/workflows/discovery.yml`: verify discovery on Windows PowerShell.
 - `.github/workflows/docs.yml`: build and deploy to GitHub Pages.
 - `.gitignore`: exclude dependencies and generated site output.
 - `.husky/commit-msg`: lint proposed commit messages.
@@ -64,6 +65,7 @@ release tooling in this repository.
 - `package-lock.json`: locked development packages.
 - `package.json`: Node.js development tools and release command.
 - `requirements-docs.txt`: pinned Zensical package.
+- `tests/Discovery.ps1`: verify profile selection and JSON reporting.
 - `zensical.toml`: documentation navigation and theme.
 
 ## Architecture
@@ -88,7 +90,8 @@ release tooling in this repository.
   `Get-Command -Module PrinterExorcism` against the manifest.
 - Exercise registry, WMI, and installation changes in an isolated Windows
   environment. Start with discovery before testing cleanup.
-- There is no tracked automated PowerShell test suite.
+- Run `.\tests\Discovery.ps1` in elevated Windows PowerShell 5.1 on a
+  disposable host. The test creates a local account and printer registry data.
 
 ## Linting and Formatting
 
@@ -144,8 +147,7 @@ release tooling in this repository.
   PowerShell session is elevated.
 - If cleanup reports errors, inspect `PrinterCleanup.log`, the JSON status,
   and the phase-one stdout and stderr logs.
-- The upstream discovery wrapper does not reliably forward `-TargetUser`
-  or `-JSON`. See `docs/commands.md` for the verified invocation.
+- Run discovery elevated if `-TargetUser` requires loading a profile hive.
 
 ## Refining Existing AGENTS.md
 
