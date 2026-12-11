@@ -1,1 +1,2 @@
 (A) 2026-12-10 Fix printer discovery wrappers so -TargetUser and -JSON reliably reach the discovery script; verify on Windows PowerShell 5.1 that the requested profile is inventoried and the JSON report is written. #fix @fix
+(A) 2026-12-10 add a link to the zensical site in the Readme file #docs @docs

@@ -72,7 +72,10 @@ if ($TargetUser -and $TargetUser -ne $CurrentUser) {
     } else {
         try {
             reg load $MountPoint $HivePath | Out-Null
-            $Root = "Registry::HKU\TempHive_Discovery"
+            if ($LASTEXITCODE -ne 0) {
+                throw "reg load exited with code $LASTEXITCODE."
+            }
+            $Root = "Registry::HKEY_USERS\TempHive_Discovery"
             $Mounted = $true
             Write-PrinterLog "Loaded hive for discovery: $TargetUser"
         } catch {
@@ -113,7 +116,11 @@ foreach ($sub in $paths) {
     $full = Join-Path $Root $sub
     if (Test-Path $full) {
         Write-Host "`n$sub" -ForegroundColor Yellow
-        $entries = Get-ChildItem -Path $full | ForEach-Object { $_.PSChildName }
+        $entries = Get-ChildItem -Path $full | ForEach-Object {
+            $_.PSChildName
+            # RegistryKey handles prevent a loaded hive from being unloaded.
+            $_.Close()
+        }
         $entries | ForEach-Object { Write-Host "   - $_" }
         $Discovery.registry_entries[$sub] = $entries
     }
@@ -232,6 +239,14 @@ if ($JSON) {
 }
 
 if ($Mounted) {
+    # Windows PowerShell's Registry provider can retain open hive handles
+    # until its temporary RegistryKey objects are finalized.
+    [GC]::Collect()
+    [GC]::WaitForPendingFinalizers()
     reg unload $MountPoint | Out-Null
-    Write-Host "`nUnmounted user hive: $TargetUser" -ForegroundColor DarkGray
+    if ($LASTEXITCODE -eq 0) {
+        Write-Host "`nUnmounted user hive: $TargetUser" -ForegroundColor DarkGray
+    } else {
+        Write-PrinterLog "Failed to unload user hive: $TargetUser" Warning
+    }
 }

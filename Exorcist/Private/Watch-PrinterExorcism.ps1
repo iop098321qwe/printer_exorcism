@@ -116,12 +116,8 @@ function Start-PrinterExorcismSession {
             return 101
         }
 
-        $args = @()
-        if ($TargetUser) { $args += @("-TargetUser", "`"$TargetUser`"") }
-        if ($JSON)       { $args += "-JSON" }
-
         Write-Host "Running printer discovery..." -ForegroundColor Cyan
-        & $DiscoveryScript @args
+        & $DiscoveryScript -TargetUser $TargetUser -JSON:$JSON
         return 0
     }
 
@@ -218,7 +214,7 @@ function Start-PrinterExorcismSession {
     Write-PrinterLog "Watcher initiated with user-mode run of PrinterExorcist.ps1..." Info
 
     if ($JSON) {
-        return Invoke-PrinterDiscoveryScript -TargetUser:$TargetUser -JSON:$JSON
+        return Invoke-PrinterDiscoveryScript -TargetUser $TargetUser -JSON:$JSON
     }
 
     Write-Host "Starting printer cleanup..." -ForegroundColor Yellow
