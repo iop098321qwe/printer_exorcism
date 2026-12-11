@@ -26,11 +26,11 @@ function Invoke-PrinterExorcism {
         Requests full cleanup, including additional printer removal.
 
     .PARAMETER CompareGPO
-        Compares connections against Group Policy so managed mappings can
-        be preserved. Use this without FullCleanup for policy-aware removal.
+        Applies Group Policy filtering where supported. Can remove printers.
+        Use without -FullCleanup for policy-aware removal.
 
     .PARAMETER Automated
-        Stores cleanup logs and status under LOCALAPPDATA.
+        Stores cleanup logs and status under LOCALAPPDATA. Does not bypass UAC.
 
     .PARAMETER TargetUser
         Selects the Windows profile whose registry is cleaned.
@@ -41,7 +41,7 @@ function Invoke-PrinterExorcism {
     .EXAMPLE
         Invoke-PrinterExorcism -FullCleanup -Automated -Verbosity Debug
 
-        Performs a full cleanup for the current user without prompts, logging at maximum verbosity.
+        Runs full cleanup for the current user and writes debug logs.
     #>
     [CmdletBinding()]
     param(
@@ -58,9 +58,10 @@ function Invoke-PrinterExorcism {
         Write-Host "----------------------------------------"
         Write-Host "Available Flags:"
         Write-Host "  -FullCleanup    : Perform full cleanup on current or target user"
-        Write-Host "  -CompareGPO     : Show printers not defined by GPO policy"
-        Write-Host "  -Automated      : Perform actions without prompting"
-        Write-Host "  -TargetUser     : Offline user hive to operate against"
+        Write-Host "  -CompareGPO     : Filter by policy; can remove printers"
+        Write-Host "  -Automated      : Use LOCALAPPDATA for logs and status"
+        Write-Host "                    UAC may still prompt for elevation"
+        Write-Host "  -TargetUser     : Select the Windows profile to clean"
         Write-Host "  -Verbosity      : Set log verbosity (Info, Warning, Critical, Debug)"
         Write-Host ""
         Write-Host "Examples:"
@@ -86,23 +87,25 @@ function Invoke-PrinterExorcism {
 
 Export-ModuleMember -Function Invoke-PrinterExorcism
 
-function Make-PrintersSuffer {
+function Start-PrinterCleanup {
     <#
     .SYNOPSIS
-        Runs printer cleanup with step-by-step console messages.
+        Runs printer cleanup with full automated cleanup as the default.
 
     .DESCRIPTION
-        Wraps Invoke-PrinterExorcism. With no cleanup options, it runs full
-        cleanup in automated mode.
+        Runs full automated cleanup if you omit -FullCleanup, -CompareGPO,
+        -Automated, and -TargetUser. Supplying only -Verbosity still runs
+        full automated cleanup.
 
     .PARAMETER FullCleanup
         Requests full printer cleanup.
 
     .PARAMETER CompareGPO
-        Compares printer connections against Group Policy.
+        Applies Group Policy filtering where supported. Can remove printers.
+        Use without -FullCleanup for policy-aware removal.
 
     .PARAMETER Automated
-        Stores cleanup logs and status under LOCALAPPDATA.
+        Stores cleanup logs and status under LOCALAPPDATA. Does not bypass UAC.
 
     .PARAMETER TargetUser
         The username whose hive should be loaded and cleaned. If omitted, defaults to current user.
@@ -111,7 +114,7 @@ function Make-PrintersSuffer {
         Sets the logging level for console and file output. Options are: Info, Warning, Critical, Debug.
 
     .EXAMPLE
-        Make-PrintersSuffer -FullCleanup -Automated -Verbosity Debug
+        Start-PrinterCleanup -FullCleanup -Automated -Verbosity Debug
 
         Runs full cleanup for the current user with debug logging.
     #>
@@ -132,19 +135,13 @@ function Make-PrintersSuffer {
 
         $FullCleanup = $true
         $Automated   = $true
-        Write-Host "No flags? Defaulting to FULL AUTO-EXORCISM MODE." -ForegroundColor Red
+        Write-Host "No cleanup options specified. Running full automated cleanup." `
+            -ForegroundColor Red
         Start-Sleep -Milliseconds 600
     }
 
-    Write-Host "`nBrewing holy water..."
-    Start-Sleep -Milliseconds 500
-    Write-Host "Reading the sacred Driver Uninstallation Scrolls..."
-    Start-Sleep -Milliseconds 500
-    Write-Host "Sharpening registry-cleaving axe..."
-    Start-Sleep -Milliseconds 700
-    Write-Host "Mounting the blessed USB of banishment..."
-    Start-Sleep -Milliseconds 700
-    Write-Host "`nInitiating exorcism protocol...`n" -ForegroundColor Yellow
+    Write-Host "Preparing printer cleanup..." -ForegroundColor Yellow
+    Start-Sleep -Milliseconds 2400
 
     $invokeParams = @{
         Verbosity = $Verbosity
@@ -158,7 +155,7 @@ function Make-PrintersSuffer {
 
     Invoke-PrinterExorcism @invokeParams
 }
-Export-ModuleMember -Function Make-PrintersSuffer
+Export-ModuleMember -Function Start-PrinterCleanup
 
 function Show-PrinterDiscovery {
     <#
