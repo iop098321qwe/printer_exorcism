@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.1.1](https://github.com/iop098321qwe/printer_exorcism/compare/v0.1.0...v0.1.1) (2026-12-11)
+
+### Bug Fixes
+
+* **discovery:** finalize registry handles before unloading hives ([90eb920](https://github.com/iop098321qwe/printer_exorcism/commit/90eb92067fe78a782f9f2e6fdf1abcd3909b7a80))
+* **discovery:** honor target profiles and JSON reporting ([d879b05](https://github.com/iop098321qwe/printer_exorcism/commit/d879b050ea1294e1b536ea759b78dc025e07f886))
+* **discovery:** release registry keys before unloading profiles ([8216ec8](https://github.com/iop098321qwe/printer_exorcism/commit/8216ec831b57034e185bdfb2ce7eda3c3413a3b0))
+
+### Documentation
+
+* **discovery:** show how to report on another Windows profile ([005daa4](https://github.com/iop098321qwe/printer_exorcism/commit/005daa40e497965a6a0e6a45ccf7d5c3a487e4d1))
+
 ## [0.1.0](https://github.com/iop098321qwe/printer_exorcism/compare/v0.0.3...v0.1.0) (2026-12-11)
 
 ### ⚠ BREAKING CHANGES
