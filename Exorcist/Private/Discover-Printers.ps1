@@ -239,6 +239,14 @@ if ($JSON) {
 }
 
 if ($Mounted) {
+    # Windows PowerShell's Registry provider can retain open hive handles
+    # until its temporary RegistryKey objects are finalized.
+    [GC]::Collect()
+    [GC]::WaitForPendingFinalizers()
     reg unload $MountPoint | Out-Null
-    Write-Host "`nUnmounted user hive: $TargetUser" -ForegroundColor DarkGray
+    if ($LASTEXITCODE -eq 0) {
+        Write-Host "`nUnmounted user hive: $TargetUser" -ForegroundColor DarkGray
+    } else {
+        Write-PrinterLog "Failed to unload user hive: $TargetUser" Warning
+    }
 }

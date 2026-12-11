@@ -64,6 +64,8 @@ try {
         Write-Host "$command inventoried the loaded profile and wrote JSON."
     }
 } finally {
+    [GC]::Collect()
+    [GC]::WaitForPendingFinalizers()
     reg.exe unload "HKU\$sid"
     if ($LASTEXITCODE -ne 0) {
         throw "Could not unload the test hive: $LASTEXITCODE"
