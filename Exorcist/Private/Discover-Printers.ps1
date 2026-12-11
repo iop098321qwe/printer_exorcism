@@ -72,7 +72,10 @@ if ($TargetUser -and $TargetUser -ne $CurrentUser) {
     } else {
         try {
             reg load $MountPoint $HivePath | Out-Null
-            $Root = "Registry::HKU\TempHive_Discovery"
+            if ($LASTEXITCODE -ne 0) {
+                throw "reg load exited with code $LASTEXITCODE."
+            }
+            $Root = "Registry::HKEY_USERS\TempHive_Discovery"
             $Mounted = $true
             Write-PrinterLog "Loaded hive for discovery: $TargetUser"
         } catch {
