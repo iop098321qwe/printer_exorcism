@@ -28,9 +28,12 @@ remove. Both discovery commands accept these parameters:
 | `-TargetUser <name>` | Inspect another Windows profile. Omission uses the current user. |
 | `-JSON` | Save the inventory to `%TEMP%\PrinterDiscovery.<user>.json`. |
 
-The current discovery wrappers do not reliably forward these parameters.
-Use either command without flags for the current-user inventory. Cleanup
-supports `-TargetUser` separately; it is not a way to preview another profile.
+Use the local profile folder name for `-TargetUser`. Run as Administrator
+if discovery needs to load that profile's registry hive.
+
+```powershell
+Show-PrinterDiscovery -TargetUser jsmith -JSON
+```
 
 ## Cleanup
 
@@ -95,7 +98,7 @@ have the effects described above.
 | Additional parameter | Effect |
 | --- | --- |
 | `-Verbosity <number>` | `0` = Info, `1` = Warning, `2` = Critical (default), `3` = Debug. |
-| `-JSON` | Routes to discovery instead of cleanup. The same argument-forwarding limitation applies; use `Show-PrinterDiscovery` without flags for a reliable inventory. |
+| `-JSON` | Runs discovery instead of cleanup and writes the JSON report. Combine with `-TargetUser` to inspect another profile. |
 | `-RetryOnly` | Skips user-registry cleanup and selects the retry path. It can still perform additional ghost or machine-level cleanup. |
 | `-RetryPrinters <names>` | In retry mode, selects WMI printer names separated by a vertical bar, for example `Printer A` and `Printer B` as one list. |
 | `-RetryGhosts <names>` | Accepted and forwarded by the coordinator, but the current worker does not use it to limit ghost removals. |
