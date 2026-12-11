@@ -2,7 +2,7 @@
 
     RootModule = 'PrinterExorcism.psm1'
 
-    ModuleVersion = '0.0.3'
+    ModuleVersion = '0.1.0'
     CompatiblePSEditions = @('Desktop', 'Core')
 
     GUID = '2506b43c-0680-45e6-9540-33d1cec46142'

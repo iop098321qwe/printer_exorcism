@@ -2,6 +2,26 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.1.0](https://github.com/iop098321qwe/printer_exorcism/compare/v0.0.3...v0.1.0) (2026-12-11)
+
+### ⚠ BREAKING CHANGES
+
+* **commands:** Replace Make-PrintersSuffer with Start-PrinterCleanup in
+  scripts and automation. The same arguments remain supported.
+
+### Bug Fixes
+
+* **installer:** restore PowerShell module name checks ([e064f91](https://github.com/iop098321qwe/printer_exorcism/commit/e064f91c554f48a327763a9b2885f038a309ac25))
+
+### Documentation
+
+* **commands:** clarify the cleanup wrapper defaults ([61e22ac](https://github.com/iop098321qwe/printer_exorcism/commit/61e22aceefd9042952f20a24e3b7ba6ed6f188e4))
+* **help:** clarify printer cleanup options and defaults ([ee13788](https://github.com/iop098321qwe/printer_exorcism/commit/ee137886f887465f5c3f5c5e85c3734bf5d344a8))
+
+### Refactor
+
+* **commands:** rename Make-PrintersSuffer to Start-PrinterCleanup ([3ef7c5a](https://github.com/iop098321qwe/printer_exorcism/commit/3ef7c5aff258e34111ecf085da0992721e07bc0d))
+
 ## [0.0.3](https://github.com/iop098321qwe/printer_exorcism/compare/v0.0.2...v0.0.3) (2026-12-02)
 
 ### Documentation
