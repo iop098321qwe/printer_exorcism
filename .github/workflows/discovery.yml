@@ -1,0 +1,27 @@
+name: Printer discovery
+
+on:
+  push:
+    paths:
+      - '**/*.ps1'
+      - '*.psd1'
+      - '*.psm1'
+      - '.github/workflows/discovery.yml'
+  pull_request:
+    paths:
+      - '**/*.ps1'
+      - '*.psd1'
+      - '*.psm1'
+      - '.github/workflows/discovery.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  discovery:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify discovery in Windows PowerShell 5.1
+        shell: powershell
+        run: ./tests/Discovery.ps1
