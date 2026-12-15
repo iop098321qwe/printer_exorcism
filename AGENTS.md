@@ -159,6 +159,9 @@ release tooling in this repository.
 
 ## Maintenance
 
+- Always commit `AGENTS.md` changes in a separate `chore` Conventional
+  Commit containing only `AGENTS.md` changes. Never use `docs` for them.
+
 - After any code, configuration, or documentation change, audit tracked
   files, commands, versions, and workflows against this guide.
 - Update mismatches and keep the `todo.txt` rule explicit.
